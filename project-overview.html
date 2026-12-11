@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>커머스 상담 데스크 · 프로젝트 소개</title>
+  <style>
+    :root { color-scheme: light; color: #162a26; background: #f3f6f1; font-family: system-ui, "Malgun Gothic", sans-serif; line-height: 1.65; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    .wrap { width: min(1080px, calc(100% - 40px)); margin: auto; }
+    header { background: #15352d; color: #f6fbf5; padding: clamp(42px, 9vw, 90px) 0; }
+    h1 { font-size: clamp(2.2rem, 6vw, 4.3rem); line-height: 1.1; margin: 0 0 18px; letter-spacing: -.055em; }
+    h2 { font-size: clamp(1.45rem, 3vw, 2rem); line-height: 1.28; margin: 0 0 12px; letter-spacing: -.04em; }
+    h3 { font-size: 1rem; margin: 0 0 6px; }
+    p { margin: 0 0 12px; }
+    header p { color: #d5e8de; max-width: 650px; }
+    main { display: grid; gap: 24px; padding: 32px 0 52px; }
+    section { background: #fff; border: 1px solid #d9e4db; border-radius: 16px; padding: clamp(18px, 4vw, 35px); }
+    ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 18px; margin: 18px 0 0; padding-left: 23px; }
+    ol p, .muted { color: #445a51; }
+    .controls { display: flex; gap: 10px; flex-wrap: wrap; margin-block: 18px; }
+    button { font: inherit; padding: 7px 14px; border-radius: 7px; border: 1px solid #648278; background: #fff; color: #17382f; cursor: pointer; }
+    button[aria-pressed="true"] { background: #15352d; color: white; }
+    :focus-visible { outline: 3px solid #317f67; outline-offset: 3px; }
+    .table-scroll { overflow-x: auto; }
+    table { border-collapse: collapse; width: 100%; min-width: 435px; }
+    th, td { text-align: left; border-bottom: 1px solid #dbe6de; padding: 10px; }
+    thead { background: #e9f0eb; }
+    tr.changed { background: #dff5e7; }
+    output { display: block; font-weight: 700; margin-bottom: 10px; }
+    .details { background: #f1f6f2; padding: 16px; border-radius: 8px; margin-top: 16px; }
+    .details p:last-child, li p { margin: 0; }
+    a { color: #195a49; }
+    header a { color: #f6fbf5; text-underline-offset: .2em; }
+    .rag figure { margin: 22px 0; }
+    .rag figcaption { font-weight: 750; margin-bottom: 10px; }
+    .rag .flow { list-style: none; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 23px; padding: 0; margin: 0; }
+    .flow li { position: relative; padding: 12px; background: #f1f6f2; border: 1px solid #cdded3; border-radius: 8px; }
+    .flow li:not(:last-child)::after { content: '→' / ''; position: absolute; inset: calc(50% - 13px) -23px auto auto; width: 22px; text-align: center; color: #336b57; }
+    .flow p, .branches p { font-size: .92rem; }
+    .connection { margin: -8px 0 15px; color: #445a51; padding-left: 10px; border-left: 2px solid #9cbaab; }
+    .branches { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+    .branches div { padding: 12px; border-radius: 8px; background: #e9f5ed; }
+    .branches div:last-child { background: #faf2e5; }
+    .branches p { margin: 0; }
+    .rag details { margin-top: 12px; }
+    .rag summary { cursor: pointer; font-weight: 750; }
+    .rag details p { margin: 9px 0 0; }
+    @media (max-width: 670px) {
+      .rag .flow, .branches { grid-template-columns: 1fr; }
+      .flow li:not(:last-child)::after { content: '↓' / ''; inset: auto auto -24px calc(50% - 11px); }
+    }
+  </style>
+</head>
+<body>
+  <header><div class="wrap">
+    <h1>커머스 상담 데스크</h1>
+    <p>문의가 들어오면 주문과 정책을 확인하고 상담원의 다음 조치를 안내합니다. 정책을 게시하기 전에는 같은 문의의 처리 결과가 어떻게 달라지는지 비교할 수 있습니다.</p>
+    <a href="#rag">RAG 설계와 흐름도 보기</a>
+  </div></header>
+  <main class="wrap">
+    <section aria-labelledby="workflow">
+      <h2 id="workflow">문의 접수부터 승인까지</h2>
+      <ol>
+        <li><h3>문의 열기</h3><p>결제 취소, 반품, 환불 상태 문의를 주문과 연결합니다.</p></li>
+        <li><h3>근거 확인</h3><p>주문 상태와 정책 버전, 상담원이 사용할 버튼을 확인합니다.</p></li>
+        <li><h3>고객 답변 검토</h3><p>AI 대응 방안을 참고하고 고객에게 보낼 문안을 편집합니다.</p></li>
+        <li><h3>조치 승인</h3><p>서버가 최신 정책과 주문 상태를 재검증한 뒤 모의 처리를 기록합니다.</p></li>
+      </ol>
+    </section>
+    <section aria-labelledby="preview">
+      <h2 id="preview">반품 정책 변경 영향 미리보기</h2>
+      <p class="muted">배송 완료일을 기준으로 판단하는 모의 사례입니다. 게시 예정 기한을 바꾸면 처리 결과와 10일째 문의의 안내 문구가 함께 바뀝니다.</p>
+      <div class="controls" role="group" aria-label="게시 예정 반품 기한">
+        <button type="button" data-days="7" aria-pressed="false">7일 유지</button>
+        <button type="button" data-days="14" aria-pressed="true">14일로 변경</button>
+      </div>
+      <output id="summary" aria-live="polite">처리 판단 변경 2건 / 모의 사례 5건</output>
+      <div class="table-scroll"><table>
+        <thead><tr><th scope="col">모의 문의</th><th scope="col">현재 · 7일</th><th scope="col" id="after-column">게시 예정 · 14일</th></tr></thead>
+        <tbody id="cases">
+          <tr data-elapsed="5"><th scope="row">배송 완료 후 5일</th><td>접수 가능</td><td>접수 가능</td></tr>
+          <tr data-elapsed="7"><th scope="row">기한 마지막 날 · 7일</th><td>접수 가능</td><td>접수 가능</td></tr>
+          <tr class="changed" data-elapsed="8"><th scope="row">기한 하루 초과 · 8일</th><td>기간 초과</td><td>접수 가능</td></tr>
+          <tr class="changed" data-elapsed="10"><th scope="row">배송 완료 후 10일</th><td>기간 초과</td><td>접수 가능</td></tr>
+          <tr data-elapsed=""><th scope="row">배송 완료일 누락</th><td>확인 필요</td><td>확인 필요</td></tr>
+        </tbody>
+      </table></div>
+      <div class="details">
+        <h3>10일째 문의에 보낼 답변</h3>
+        <p><strong>현재</strong> 배송 완료 후 7일이 지나 변심 반품 접수 기간이 종료되었습니다.</p>
+        <p><strong>게시 후</strong> <span id="new-draft">배송 완료 후 14일 이내로, 변심 반품을 접수할 수 있습니다.</span></p>
+      </div>
+    </section>
+    <section class="rag" aria-labelledby="rag">
+      <h2 id="rag">정책 검색을 RAG로 고도화하기</h2>
+      <p>RAG는 문의가 들어올 때 관련 문서를 검색하고, 찾은 문서 조항을 AI에 전달해 답변의 근거로 쓰는 방식입니다. 현재 데스크는 문의 유형과 주문 상태로 등록된 정책서를 선택합니다. 아래는 정책서가 여러 스토어와 상품군으로 늘어날 때 적용할 설계입니다.</p>
+
+      <figure aria-labelledby="rag-index">
+        <figcaption id="rag-index">정책 게시 흐름 · 검색할 자료 준비</figcaption>
+        <ol class="flow" role="list">
+          <li><h3>정책 등록</h3><p>문서 ID, 버전, 적용 범위와 시행일을 지정합니다.</p></li>
+          <li><h3>조항 분리</h3><p>제목과 조항 ID를 보존하고, 예외 조건은 관련 본문과 함께 저장합니다.</p></li>
+          <li><h3>로컬 인덱스 생성</h3><p>키워드 검색용 텍스트와 로컬 임베딩 모델이 만든 의미 벡터를 저장합니다.</p></li>
+          <li><h3>검토 후 게시</h3><p>기존 문의로 변경 영향을 확인하고 인덱싱이 완료된 버전을 활성화합니다.</p></li>
+        </ol>
+      </figure>
+      <p class="connection">게시된 정책 인덱스를 문의 검색에 사용합니다. 이전 버전은 과거 답변의 근거를 확인할 수 있도록 보관합니다.</p>
+
+      <figure aria-labelledby="rag-query">
+        <figcaption id="rag-query">문의 처리 흐름 · 근거가 있는 안내 제공</figcaption>
+        <ol class="flow" role="list">
+          <li><h3>문의와 주문 확인</h3><p>Spring Boot가 주문 상태와 배송 완료일을 조회하고 검색에 필요한 정보를 추립니다.</p></li>
+          <li><h3>적용 범위 제한</h3><p>열람 권한, 게시 상태, 스토어와 상품, 정책 적용 기준일로 후보를 좁힙니다.</p></li>
+          <li><h3>키워드·의미 검색</h3><p>조항 번호와 정확한 용어를 찾고, 표현이 달라도 뜻이 비슷한 문구를 함께 검색합니다.</p></li>
+          <li><h3>근거와 주문 검증</h3><p>서버가 조항의 적용 조건과 주문 사실을 확인합니다.</p></li>
+        </ol>
+        <div class="branches">
+          <div><h3>근거 충분 → 로컬 AI 추천</h3><p>로컬 Qwen에 검증된 조항과 서버 판단을 전달합니다. 화면에는 대응 방안과 인용한 조항을 표시합니다.</p></div>
+          <div><h3>근거 부족·충돌 → 상담원 확인</h3><p>누락 데이터나 충돌한 조항을 표시하고 상담원이 추가로 확인할 사항을 안내합니다.</p></div>
+        </div>
+      </figure>
+
+      <details class="details" open>
+        <summary>예시 · “열흘 전에 받은 걸 돌려보내고 싶어요”</summary>
+        <p>의미 검색으로 변심 반품을 찾고, 스토어와 적용일로 <strong>변심 반품 v2 · 3조</strong>를 선택합니다. 서버는 배송 완료 후 10일과 기한 14일을 비교해 접수 가능으로 판단합니다. AI는 확인된 판단을 설명하고, 상담 화면은 해당 조항의 내용과 버전을 표시합니다. 배송 완료일이 없으면 <strong>확인 필요</strong>로 넘깁니다.</p>
+      </details>
+      <details class="details">
+        <summary>구현과 평가에서 확인할 항목</summary>
+        <p>첫 단계에서는 조항 검색과 버전 인용을 추가하고, 같은 문의 집합에서 키워드 검색과 키워드·의미 검색을 비교합니다. 기대 조항이 상위 3개에 포함되는 비율, 추천이 인용 조항에 의해 뒷받침되는 비율, 필수 정보 누락 시 보류하는 비율을 각각 측정합니다.</p>
+        <p>인용 ID가 검색된 후보에 있는지 서버에서 확인합니다. 인용한 조항이 실제로 추천을 뒷받침하는지는 기대 답안과 비교해 평가합니다. 검색과 생성에 필요한 데이터는 로컬 서버에서 처리합니다.</p>
+      </details>
+      <p class="muted">검색 설계 참고 자료 · <a href="https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-information-retrieval">Microsoft Learn RAG 검색 설계</a></p>
+    </section>
+    <section aria-labelledby="checks">
+      <h2 id="checks">운영 중 확인하는 상황</h2>
+      <ul>
+        <li>상담 도중 새 정책이 게시되면 수정한 문안을 보존하고 새 초안과 비교합니다.</li>
+        <li>배송 완료일이 없으면 상담원에게 추가 확인을 요청합니다.</li>
+        <li>서버가 반품 가능 여부와 고객 안내의 핵심 판단을 작성합니다. 로컬 AI는 정책에 맞춘 대응 방안을 제안합니다.</li>
+      </ul>
+      <p class="muted">이 파일은 브라우저에서 바로 열 수 있는 독립 소개 자료입니다. 예시는 고정된 모의 데이터로 계산합니다.</p>
+      <p><a href="README.md">프로젝트 실행과 검증 방법</a> · <a href="http://127.0.0.1:8080/">실행 중인 상담 데스크 열기</a></p>
+    </section>
+  </main>
+  <script>
+    const buttons = document.querySelectorAll('[data-days]');
+    const rows = document.querySelectorAll('#cases tr');
+    for (const button of buttons) {
+      button.addEventListener('click', () => {
+        const days = Number(button.dataset.days);
+        let changed = 0;
+        for (const row of rows) {
+          const elapsed = row.dataset.elapsed;
+          const after = elapsed === '' ? '확인 필요' : Number(elapsed) <= days ? '접수 가능' : '기간 초과';
+          const differs = row.cells[1].textContent !== after;
+          row.cells[2].textContent = after;
+          row.classList.toggle('changed', differs);
+          if (differs) changed++;
+        }
+        for (const choice of buttons) choice.setAttribute('aria-pressed', choice === button);
+        document.getElementById('after-column').textContent = '게시 예정 · ' + days + '일';
+        document.getElementById('summary').textContent = '처리 판단 변경 ' + changed + '건 / 모의 사례 ' + rows.length + '건';
+        document.getElementById('new-draft').textContent = days >= 10
+          ? '배송 완료 후 ' + days + '일 이내로, 변심 반품을 접수할 수 있습니다.'
+          : '배송 완료 후 ' + days + '일이 지나 변심 반품 접수 기간이 종료되었습니다.';
+      });
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,76 @@
+services:
+  frontend:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:${DESK_PORT:-8080}:80"
+    depends_on:
+      - backend
+    networks:
+      - ingress
+      - desk
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/api/guides"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  backend:
+    build: ./backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SERVER_ADDRESS: 0.0.0.0
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/desk
+      SPRING_DATASOURCE_USERNAME: desk
+      SPRING_DATASOURCE_PASSWORD: "${DESK_DB_PASSWORD:-desk-local-demo}"
+      DESK_AI_MODEL: "${DESK_AI_MODEL:-}"
+      DESK_POLICY_FILE: /app/data/policies.json
+    volumes:
+      - policies:/app/data
+    networks:
+      - desk
+
+  db:
+    image: postgres:17.7-alpine
+    environment:
+      POSTGRES_DB: desk
+      POSTGRES_USER: desk
+      POSTGRES_PASSWORD: "${DESK_DB_PASSWORD:-desk-local-demo}"
+      TZ: Asia/Seoul
+      PGTZ: Asia/Seoul
+    volumes:
+      - orders:/var/lib/postgresql/data
+    networks:
+      - desk
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "desk", "-d", "desk"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+  ollama:
+    image: ollama/ollama
+    profiles: [ai]
+    network_mode: "service:backend"
+    environment:
+      OLLAMA_HOST: 127.0.0.1:11434
+      OLLAMA_NO_CLOUD: "1"
+      OLLAMA_DEBUG_LOG_REQUESTS: "0"
+      OLLAMA_MODELS: /models
+    volumes:
+      - type: bind
+        source: "${OLLAMA_MODELS_DIR:-./.ollama/models}"
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false
+
+networks:
+  ingress:
+  desk:
+    internal: true
+
+volumes:
+  policies:
+  orders:

@@ -1,0 +1,205 @@
+package com.toss.toy_project;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import com.sun.net.httpserver.HttpServer;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
+import org.flywaydb.core.Flyway;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.support.JdbcTransactionManager;
+import org.springframework.jdbc.datasource.embedded.EmbeddedDatabase;
+import org.springframework.jdbc.datasource.embedded.EmbeddedDatabaseBuilder;
+import org.springframework.jdbc.datasource.embedded.EmbeddedDatabaseType;
+import org.springframework.mock.web.MockFilterChain;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.web.server.ResponseStatusException;
+import tools.jackson.databind.json.JsonMapper;
+
+class DeskControllerTests {
+    @TempDir Path temporary;
+    private EmbeddedDatabase database;
+    private OrderStore orderStore;
+
+    @BeforeEach
+    void initializeDatabase() {
+        database = new EmbeddedDatabaseBuilder().setType(EmbeddedDatabaseType.H2).generateUniqueName(true).build();
+        Flyway.configure().dataSource(database).load().migrate();
+        orderStore = new OrderStore(JdbcClient.create(database), new JdbcTransactionManager(database));
+    }
+
+    @AfterEach
+    void closeDatabase() {
+        if (database != null) {
+            database.shutdown();
+        }
+    }
+
+    @Test
+    void policyRevisionSurvivesReloadAndRejectsOldApproval() throws Exception {
+        var model = new InquiryModel("", "http://127.0.0.1:11434");
+        var path = temporary.resolve("policies.json").toString();
+        var desk = new DeskController(model, orderStore, path);
+        var inquiry = new DeskController.Inquiry("결제를 취소하고 싶어요.", "ORD-1024");
+        assertEquals(1, desk.receive(inquiry).review().guide().version());
+        desk.publish("cancel", new DeskController.PolicyEdit("상담원이 주문 번호를 먼저 확인합니다.", 1, null));
+        assertEquals(2, desk.recommend(inquiry).guide().version());
+        assertEquals(2, new DeskController(model, orderStore, path).recommend(inquiry).guide().version());
+
+        var old = new DeskController.Approval(0, 1);
+        assertEquals(HttpStatus.CONFLICT, assertThrows(ResponseStatusException.class,
+            () -> desk.perform("ORD-1024", "cancel", old)).getStatusCode());
+        desk.perform("ORD-1024", "ship", new DeskController.Approval(0, 0));
+        assertEquals(HttpStatus.CONFLICT, assertThrows(ResponseStatusException.class,
+            () -> desk.perform("ORD-1024", "cancel", new DeskController.Approval(0, 2))).getStatusCode());
+
+        var approved = new DeskController.Approval(0, 1);
+        assertEquals("반품 접수 완료", desk.perform("ORD-1025", "return", approved).status());
+        desk.perform("ORD-1025", "return", approved);
+        assertEquals(1, desk.events().stream().filter(event -> event.orderId().equals("ORD-1025")).count());
+    }
+
+    @Test
+    void incomingInquiryUsesModelClassificationAndPublishedPolicyForDraft() throws Exception {
+        var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        var prompts = new ArrayList<String>();
+        var mapper = JsonMapper.builder().build();
+        server.createContext("/api/generate", exchange -> {
+            var request = mapper.readTree(exchange.getRequestBody().readAllBytes());
+            prompts.add(request.get("prompt").asText());
+            String reply = prompts.size() == 1 ? "return" : mapper.writeValueAsString(new DeskController.ModelAdvice(
+                "반품 기간이 지났습니다.", "방문 회수 가능 여부를 확인하세요."));
+            var response = mapper.writeValueAsString(new InquiryModel.Result(reply)).getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().set("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, response.length);
+            try (var body = exchange.getResponseBody()) {
+                body.write(response);
+            }
+        });
+        server.start();
+        try {
+            var model = new InquiryModel("fixture", "http://127.0.0.1:" + server.getAddress().getPort());
+            var desk = new DeskController(model, orderStore, temporary.resolve("model-policies.json").toString());
+            desk.publish("return", new DeskController.PolicyEdit("방문 회수 가능 여부를 먼저 확인합니다.", 1, null));
+            var ticket = desk.receive(new DeskController.Inquiry("받은 물건을 돌려보내고 싶어요.", "ORD-1025"));
+            assertEquals("AI 대응 방안", ticket.review().source());
+            assertEquals("return", ticket.review().guide().id());
+            assertEquals(2, ticket.review().guide().version());
+            assertEquals("배송 완료 후 7일 이내로, 변심 반품을 접수할 수 있습니다.", ticket.review().draft());
+            assertEquals("방문 회수 가능 여부를 확인하세요.", ticket.review().plan());
+            assertEquals("fixture", ticket.review().model());
+            assertTrue(prompts.get(1).contains("방문 회수 가능 여부"));
+            assertEquals(List.of(ticket), desk.inbox());
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
+    void impactReplaysBoundariesWithoutPublishingAndApprovalUsesThePublishedRule() throws Exception {
+        var model = new InquiryModel("", "http://127.0.0.1:11434");
+        var path = temporary.resolve("impact-policy.json").toString();
+        var desk = new DeskController(model, orderStore, path);
+        var tenDays = new DeskController.Inquiry("변심으로 반품하고 싶어요.", "ORD-1027");
+        var missing = new DeskController.Inquiry("반품하고 싶어요.", "ORD-1028");
+        assertEquals(ReturnPolicy.Outcome.EXPIRED, desk.receive(tenDays).review().decision().outcome());
+        assertEquals(ReturnPolicy.Outcome.REVIEW, desk.recommend(missing).decision().outcome());
+        var edit = new DeskController.PolicyEdit("변심 반품 정책", 1, 14);
+        var impact = desk.previewReturn(edit);
+        assertEquals(List.of(false, false, true, true, false, true),
+            impact.cases().stream().map(DeskController.ImpactRow::changed).toList());
+        assertEquals(ReturnPolicy.Outcome.ELIGIBLE, impact.cases().get(1).before().outcome());
+        assertEquals(ReturnPolicy.Outcome.EXPIRED, impact.cases().get(2).before().outcome());
+        assertEquals(ReturnPolicy.Outcome.REVIEW, impact.cases().get(4).after().outcome());
+        assertEquals(ReturnPolicy.Outcome.EXPIRED, desk.recommend(tenDays).decision().outcome());
+        assertThrows(ResponseStatusException.class,
+            () -> desk.perform("ORD-1027", "return", new DeskController.Approval(0, 1)));
+
+        desk.publish("return", edit);
+        assertThrows(ResponseStatusException.class, () -> desk.previewReturn(edit));
+        assertThrows(ResponseStatusException.class,
+            () -> desk.perform("ORD-1027", "return", new DeskController.Approval(0, 1)));
+        assertEquals(ReturnPolicy.Outcome.ELIGIBLE, desk.recommend(tenDays).decision().outcome());
+        assertThrows(ResponseStatusException.class,
+            () -> desk.perform("ORD-1028", "return", new DeskController.Approval(0, 2)));
+        assertEquals("반품 접수 완료", desk.perform("ORD-1027", "return", new DeskController.Approval(0, 2)).status());
+        var restarted = new DeskController(model, orderStore, path);
+        assertEquals(14, restarted.guides().stream().filter(guide -> "return".equals(guide.id()))
+            .findFirst().orElseThrow().returnDays());
+        var editions = restarted.guideVersions("return");
+        assertEquals(List.of(2, 1), editions.stream().map(DeskController.Guide::version).toList());
+        assertEquals(List.of(14, 7), editions.stream().map(DeskController.Guide::returnDays).toList());
+        assertEquals("변심 반품 정책", editions.getFirst().policy());
+        assertEquals("반품 접수 완료", restarted.orderDetail("ORD-1027").order().status());
+    }
+
+    @Test
+    void cancellationUpdatesOrderAndPaymentOnceWhileReturnKeepsPaymentPaid() throws Exception {
+        var model = new InquiryModel("", "http://127.0.0.1:11434");
+        var desk = new DeskController(model, orderStore, temporary.resolve("order-policy.json").toString());
+        var details = desk.orderDetail("ORD-1024");
+        assertEquals(2, details.items().size());
+        assertEquals(60_000, details.payment().amountWon());
+        var approval = new DeskController.Approval(0, 1);
+        assertEquals("결제 취소 완료", desk.perform("ORD-1024", "cancel", approval).status());
+        desk.perform("ORD-1024", "cancel", approval);
+        assertEquals("CANCELLED", desk.orderDetail("ORD-1024").payment().status());
+        assertNotNull(desk.orderDetail("ORD-1024").payment().cancelledAt());
+        assertEquals(1, desk.events().size());
+        desk.perform("ORD-1025", "return", approval);
+        assertEquals("PAID", desk.orderDetail("ORD-1025").payment().status());
+        assertEquals(1, desk.orderDetail("ORD-1025").returnRequest().policyVersion());
+    }
+
+    @Test
+    void rejectsExternalEndpointsAndCloudModels() {
+        assertThrows(IllegalArgumentException.class,
+            () -> new InquiryModel("qwen3.5:27b", "https://api.ollama.com"));
+        assertThrows(IllegalArgumentException.class,
+            () -> new InquiryModel("qwen3.5:27b-cloud", "http://127.0.0.1:11434"));
+    }
+
+    @Test
+    void restrictsBrowserConnectionsAndDisablesApiCaching() throws Exception {
+        var request = new MockHttpServletRequest("GET", "/api/inquiries");
+        request.setServletPath("/api/inquiries");
+        var response = new MockHttpServletResponse();
+        new DeskResponseFilter().doFilter(request, response, new MockFilterChain());
+        assertTrue(response.getHeader("Content-Security-Policy").contains("connect-src 'self'"));
+        assertEquals("no-store", response.getHeader("Cache-Control"));
+    }
+
+    @Test
+    void refusesToForwardInquiryOnRedirect() throws Exception {
+        var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        var forwarded = new AtomicBoolean();
+        server.createContext("/api/generate", exchange -> {
+            exchange.getResponseHeaders().set("Location", "/redirected");
+            exchange.sendResponseHeaders(307, -1);
+            exchange.close();
+        });
+        server.createContext("/redirected", exchange -> {
+            forwarded.set(true);
+            exchange.sendResponseHeaders(204, -1);
+            exchange.close();
+        });
+        server.start();
+        try {
+            var model = new InquiryModel("fixture", "http://127.0.0.1:" + server.getAddress().getPort());
+            assertNull(model.generate("문의 분류", "고객 메시지"));
+            assertFalse(forwarded.get());
+        } finally {
+            server.stop(0);
+        }
+    }
+}
