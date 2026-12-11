@@ -1,13 +1,22 @@
 import React, { useEffect, useRef, useState } from 'react';
 
+function PolicyLines({ lines }) {
+  return lines.map((line, index) => <React.Fragment key={index}>
+    {index > 0 && <br />}
+    {/^https:\/\/\S+$/.test(line.trim())
+      ? <a href={line.trim()} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">출처 원문 확인 ↗</a>
+      : line}
+  </React.Fragment>);
+}
+
 function PolicyText({ text }) {
   return text.trim().split(/\r?\n[ \t]*\r?\n/).map((paragraph, index) => {
     const lines = paragraph.trim().split(/\r?\n/);
     const heading = lines[0].match(/^#{1,3}\s+(.+)$/);
-    if (!heading) return <p key={index}>{paragraph}</p>;
+    if (!heading) return <p key={index}><PolicyLines lines={lines} /></p>;
     return <div key={index}>
       <h4>{heading[1]}</h4>
-      {lines.length > 1 && <p>{lines.slice(1).join('\n')}</p>}
+      {lines.length > 1 && <p><PolicyLines lines={lines.slice(1)} /></p>}
     </div>;
   });
 }
@@ -76,7 +85,7 @@ export default function PolicyBook({ guides, initial, loadVersions, close }) {
         <h3>{edition.title}</h3>
         <div className="book-body">
           {edition.returnDays != null && <p className="book-rule">
-            배송 완료일부터 <strong>{edition.returnDays}일</strong> 이내 · 마지막 날 포함
+            일반 변심 모의 판정: 배송 완료일부터 <strong>{edition.returnDays}일</strong> 이내 · 예외는 본문 확인
           </p>}
           <PolicyText text={edition.policy} />
           <h4>프로그램 조작 방법</h4>

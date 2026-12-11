@@ -133,7 +133,37 @@ class DeskControllerTests {
             refund.excerpts().stream().map(PolicyExcerpts.Passage::text).toList());
         var defect = desk.recommend(new DeskController.Inquiry("하자가 있어서 반품하고 싶어요.", "ORD-1025"));
         assertEquals("별도 정책 확인", defect.decision().label());
-        assertTrue(defect.excerpts().isEmpty());
+        assertEquals("defect", defect.guide().id());
+        assertFalse(defect.excerpts().isEmpty());
+        assertTrue(defect.excerpts().stream().noneMatch(passage -> passage.id().equals("return-days")));
+    }
+
+    @Test
+    void expandedChaptersAreRetrievedAndEditedPoliciesSurviveRestart() throws Exception {
+        var model = new InquiryModel("", "http://127.0.0.1:11434");
+        var path = temporary.resolve("expanded-policies.json").toString();
+        var desk = new DeskController(model, orderStore, path);
+        assertEquals(12, desk.guides().size());
+        var scenarios = java.util.Map.of(
+            "주문이 품절인가요", "order", "중복 결제 확인해주세요", "payment",
+            "배송 주소를 바꾸고 싶어요", "delivery", "배송 완료인데 못 받았어요", "incident",
+            "하자가 있어 반품합니다", "defect", "사이즈 교환하고 싶어요", "exchange",
+            "반품 회수가 안 와요", "collection", "쿠폰이 복원되나요", "benefit",
+            "주문 제작 상품을 반품할 수 있나요", "special");
+        scenarios.forEach((message, chapter) -> {
+            var review = desk.recommend(new DeskController.Inquiry(message, "ORD-1025"));
+            assertEquals(chapter, review.guide().id(), message);
+            assertFalse(review.excerpts().isEmpty(), message);
+            assertTrue(review.excerpts().stream().allMatch(passage -> review.guide().policy().contains(passage.text())));
+            assertTrue(review.excerpts().stream().noneMatch(passage -> passage.text().startsWith("https://")));
+        });
+        desk.publish("delivery", new DeskController.PolicyEdit("## 배송 일정\n배송 일정은 담당자 확인 후 안내합니다.", 1, null));
+        var restarted = new DeskController(model, orderStore, path);
+        assertEquals(12, restarted.guides().size());
+        assertEquals(List.of(2, 1), restarted.guideVersions("delivery").stream().map(DeskController.Guide::version).toList());
+        assertEquals("## 배송 일정\n배송 일정은 담당자 확인 후 안내합니다.",
+            restarted.recommend(new DeskController.Inquiry("배송 일정 알려주세요", "ORD-1025")).guide().policy());
+        assertTrue(restarted.guideVersions("return").getFirst().policy().contains("법정 기준"));
     }
 
     @Test

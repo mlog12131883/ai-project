@@ -17,6 +17,9 @@ final class PolicyExcerpts {
         String heading = null;
         for (String line : policy.lines().toList()) {
             String value = line.strip();
+            if (value.startsWith("https://") || value.startsWith("http://")) {
+                continue;
+            }
             if (value.matches("#{1,3}\\s+.+")) {
                 heading = value.replaceFirst("^#{1,3}\\s+", "");
                 continue;

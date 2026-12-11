@@ -64,7 +64,7 @@ function PolicyEditor({ guides, publish, preview, openBook }) {
         publish(guide.id, edit);
       }
     }}>
-      <label>정책 본문<textarea name="policy" rows="7" required maxLength={3000} defaultValue={guide.policy} />
+      <label>정책 본문<textarea name="policy" rows="7" required maxLength={20000} defaultValue={guide.policy} />
         <small className="muted">빈 줄로 문단을 나누고, 줄 앞에 ##를 붙여 소제목을 넣을 수 있습니다.</small>
       </label>
       {guide.returnDays != null && <label>배송 완료일부터 변심 반품 가능 기간 (일)
