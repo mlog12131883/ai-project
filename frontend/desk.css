@@ -37,6 +37,11 @@ table { border-collapse: collapse; width: 100%; font-size: .85rem; }
 th, td { padding: 8px; text-align: left; border-bottom: 1px solid #dbe4ef; }
 .changed { background: #e7f0fb; }
 .policy p:last-child { margin-bottom: 0; }
+.policy-excerpts { padding: 14px; background: #f8fafc; border: 1px solid #dbe4ef; border-radius: 9px; margin: 16px 0; }
+.policy-excerpts h3 { margin: 0; }
+.policy-excerpts .muted { margin: 4px 0 10px; font-size: .88rem; }
+.policy-excerpts blockquote { margin: 10px 0; padding: 8px 12px; border-left: 3px solid #477c9e; background: white; overflow-wrap: anywhere; }
+.policy-excerpts blockquote p { margin: 0; }
 .policy-book {
   border: 1px solid #b9ab96; border-radius: 12px; padding: 0;
   width: min(900px, calc(100% - 32px)); max-width: none;

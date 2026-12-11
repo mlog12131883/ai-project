@@ -312,10 +312,21 @@ function Desk() {
                   }}>새 초안 적용</button>
               </div>}
               {result?.decision && <p><strong>{result.decision.label}</strong> · {result.decision.reason}</p>}
+              {result?.guide && <div className="policy-excerpts">
+                <div className="document">
+                  <h3>관련 정책 발췌</h3>
+                  {result.excerptSource && <span className="status">{result.excerptSource}</span>}
+                </div>
+                <p className="muted">{result.guide.title} · v{result.guide.version}</p>
+                {result.excerpts?.length ? result.excerpts.map(excerpt => <blockquote key={excerpt.id}>
+                  {excerpt.heading && <strong>{excerpt.heading}</strong>}
+                  <p>{excerpt.text}</p>
+                </blockquote>) : <p>이 문의에 바로 적용할 수 있는 정책 구절을 찾지 못했습니다.</p>}
+                <button className="secondary" onClick={() => setBookChapter(result.guide)}>근거 정책서 열기</button>
+              </div>}
               {result?.plan && <div>
                 <h3>AI 대응 방안</h3>
                 <p className="policy">{result.plan}</p>
-                <button className="secondary" onClick={() => setBookChapter(result.guide)}>추천 근거 정책 확인</button>
               </div>}
               {result && draft && <label>고객 답변 초안<textarea rows="5" value={draft} onChange={event => setDraft(event.target.value)} /></label>}
               {result && draft && <button disabled={stale} className="secondary" onClick={() => run(async () => {

@@ -77,8 +77,8 @@ class DeskControllerTests {
         server.createContext("/api/generate", exchange -> {
             var request = mapper.readTree(exchange.getRequestBody().readAllBytes());
             prompts.add(request.get("prompt").asText());
-            String reply = prompts.size() == 1 ? "return" : mapper.writeValueAsString(new DeskController.ModelAdvice(
-                "반품 기간이 지났습니다.", "방문 회수 가능 여부를 확인하세요."));
+            String reply = !request.has("format") ? "return" : mapper.writeValueAsString(new DeskController.ModelAdvice(
+                "반품 기간이 지났습니다.", "방문 회수 가능 여부를 확인하세요.", List.of("없는-번호", "p2", "p2")));
             var response = mapper.writeValueAsString(new InquiryModel.Result(reply)).getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().set("Content-Type", "application/json");
             exchange.sendResponseHeaders(200, response.length);
@@ -90,7 +90,13 @@ class DeskControllerTests {
         try {
             var model = new InquiryModel("fixture", "http://127.0.0.1:" + server.getAddress().getPort());
             var desk = new DeskController(model, orderStore, temporary.resolve("model-policies.json").toString());
-            desk.publish("return", new DeskController.PolicyEdit("방문 회수 가능 여부를 먼저 확인합니다.", 1, null));
+            desk.publish("return", new DeskController.PolicyEdit("""
+                ## 교환
+                교환은 새 상품을 확인한 후 처리합니다.
+
+                ## 반품 회수
+                방문 회수 가능 여부를 먼저 확인합니다. 회수 후 상품을 검수합니다.
+                """, 1, null));
             var ticket = desk.receive(new DeskController.Inquiry("받은 물건을 돌려보내고 싶어요.", "ORD-1025"));
             assertEquals("AI 대응 방안", ticket.review().source());
             assertEquals("return", ticket.review().guide().id());
@@ -99,10 +105,35 @@ class DeskControllerTests {
             assertEquals("방문 회수 가능 여부를 확인하세요.", ticket.review().plan());
             assertEquals("fixture", ticket.review().model());
             assertTrue(prompts.get(1).contains("방문 회수 가능 여부"));
+            assertEquals("AI 선택", ticket.review().excerptSource());
+            assertEquals(List.of("return-days", "p2"), ticket.review().excerpts().stream()
+                .map(PolicyExcerpts.Passage::id).toList());
+            assertEquals("반품 회수", ticket.review().excerpts().getLast().heading());
+            assertEquals("방문 회수 가능 여부를 먼저 확인합니다.", ticket.review().excerpts().getLast().text());
+            var blocked = desk.recommend(new DeskController.Inquiry("반품하고 싶어요.", "ORD-1027"));
+            assertEquals(ReturnPolicy.Outcome.EXPIRED, blocked.decision().outcome());
+            assertNull(blocked.plan());
+            assertEquals("AI 선택", blocked.excerptSource());
+            assertTrue(blocked.excerpts().stream().anyMatch(passage -> passage.id().equals("return-days")));
             assertEquals(List.of(ticket), desk.inbox());
         } finally {
             server.stop(0);
         }
+    }
+
+    @Test
+    void findsRelevantPolicySentenceWithoutModelAndExcludesUnrelatedReturnRules() throws Exception {
+        var model = new InquiryModel("", "http://127.0.0.1:11434");
+        var desk = new DeskController(model, orderStore, temporary.resolve("excerpt-policy.json").toString());
+        desk.publish("refund", new DeskController.PolicyEdit(
+            "배송 주소는 주문에서 확인합니다. 환불 완료 여부는 결제 이력에서 확인합니다.", 1, null));
+        var refund = desk.recommend(new DeskController.Inquiry("환불 진행 상태를 알려주세요.", "ORD-1026"));
+        assertEquals("기본 검색", refund.excerptSource());
+        assertEquals(List.of("환불 완료 여부는 결제 이력에서 확인합니다."),
+            refund.excerpts().stream().map(PolicyExcerpts.Passage::text).toList());
+        var defect = desk.recommend(new DeskController.Inquiry("하자가 있어서 반품하고 싶어요.", "ORD-1025"));
+        assertEquals("별도 정책 확인", defect.decision().label());
+        assertTrue(defect.excerpts().isEmpty());
     }
 
     @Test
