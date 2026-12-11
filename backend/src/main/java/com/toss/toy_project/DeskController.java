@@ -24,6 +24,7 @@ import org.springframework.web.server.ResponseStatusException;
 class DeskController {
     record Guide(String id, String title, String policy, List<String> steps, String reply, int version, Integer returnDays) {}
     record Inquiry(String text, String orderId) {}
+    record GenerateInquiry(String orderId) {}
     record Ticket(String id, Inquiry inquiry, Recommendation review) {}
     record Recommendation(String message, Guide guide, String draft, String plan, String source, String model,
                           ReturnPolicy.Decision decision, List<PolicyExcerpts.Passage> excerpts,
@@ -199,6 +200,14 @@ class DeskController {
             }
         }
         return ticket;
+    }
+
+    @PostMapping("/inquiries/generate")
+    InquiryGenerator.Generated generateInquiry(@RequestBody GenerateInquiry request) {
+        if (request.orderId() == null || request.orderId().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "문의 생성에 사용할 주문을 선택해 주세요.");
+        }
+        return InquiryGenerator.generate(model, orderStore.find(request.orderId()));
     }
 
     @PostMapping("/recommend")

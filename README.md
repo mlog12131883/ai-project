@@ -54,6 +54,10 @@ Set-Location backend
 
 ## 로컬 개발에서 사내 AI 켜기
 
+고객 문의 화면에서 주문을 선택하고 **AI 고객 문의 만들기**를 누르면 주문 상태에 맞는 가상 고객 메시지가 입력됩니다. 다시 눌러 새 문장을 만들거나 직접 수정한 뒤 **문의 접수 및 분석**으로 접수하세요. 생성만으로는 문의나 주문 상태가 변경되지 않습니다.
+
+`POST /api/inquiries/generate`에 `orderId`를 전달하면 기존 로컬 Ollama 모델이 메시지를 작성합니다. 모델에는 주문 상태와 가상 문의 소재만 전달하며 고객 이름·주문번호는 전달하지 않습니다. 모델이 꺼져 있거나 응답이 유효하지 않으면 **기본 예시 · AI 미사용**으로 표시합니다. 실제 AI 생성을 사용하려면 아래 설정 또는 Docker의 `ai` 프로필이 필요합니다.
+
 권장 모델은 `qwen3.5:27b`입니다. 장비에서 27B 모델을 구동하기 어려우면 `qwen3.5:9b`로 사용할 수 있습니다. 모델은 상담 데이터 투입 전에 승인된 환경에서 준비하세요. [Ollama Qwen3.5 모델](https://ollama.com/library/qwen3.5)
 
 실행 중인 Ollama 데스크톱 앱이나 서비스를 종료하고, `backend/`에서 이 스크립트로 서버를 시작합니다. Ollama 로그에서 `Ollama cloud disabled: true`를 확인할 수 있습니다. [Ollama 로컬 설정](https://docs.ollama.com/faq#how-do-i-disable-ollamas-cloud-features)

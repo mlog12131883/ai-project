@@ -223,6 +223,49 @@ class DeskControllerTests {
     }
 
     @Test
+    void generatesCustomerMessageWithoutReceivingOrChangingOrder() throws Exception {
+        var prompts = new ArrayList<String>();
+        var model = new InquiryModel("fixture", "http://127.0.0.1:11434") {
+            @Override String generate(String instruction, String input, boolean json) {
+                assertTrue(json);
+                prompts.add(input);
+                return "{\"text\":\"주문한 상품의 배송 일정을 확인하고 싶어요.\"}";
+            }
+        };
+        var desk = new DeskController(model, orderStore, temporary.resolve("generation.json").toString());
+        var before = desk.orderDetail("ORD-1024");
+        var generated = desk.generateInquiry(new DeskController.GenerateInquiry("ORD-1024"));
+        assertEquals("주문한 상품의 배송 일정을 확인하고 싶어요.", generated.text());
+        assertEquals("로컬 AI 생성", generated.source());
+        assertEquals("fixture", generated.model());
+        assertTrue(prompts.getFirst().contains(before.order().status()));
+        assertFalse(prompts.getFirst().contains(before.order().customer()));
+        assertFalse(prompts.getFirst().contains(before.order().id()));
+        assertEquals(before, desk.orderDetail("ORD-1024"));
+        assertTrue(desk.inbox().isEmpty());
+        assertTrue(desk.events().isEmpty());
+        assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ResponseStatusException.class,
+            () -> desk.generateInquiry(new DeskController.GenerateInquiry(" "))).getStatusCode());
+        assertEquals(HttpStatus.NOT_FOUND, assertThrows(ResponseStatusException.class,
+            () -> desk.generateInquiry(new DeskController.GenerateInquiry("missing"))).getStatusCode());
+    }
+
+    @Test
+    void generationFallsBackWhenModelIsUnavailableOrOutputIsInvalid() {
+        for (String response : new String[] { null, "not-json", "null", "{}", "{\"text\":\" \"}",
+                "{\"text\":\"" + "가".repeat(501) + "\"}" }) {
+            var model = new InquiryModel("fixture", "http://127.0.0.1:11434") {
+                @Override String generate(String instruction, String input, boolean json) { return response; }
+            };
+            var generated = InquiryGenerator.generate(model, orderStore.find("ORD-1026"));
+            assertEquals("기본 예시 · AI 미사용", generated.source());
+            assertNull(generated.model());
+            assertFalse(generated.text().isBlank());
+            assertTrue(generated.text().length() <= 500);
+        }
+    }
+
+    @Test
     void rejectsExternalEndpointsAndCloudModels() {
         assertThrows(IllegalArgumentException.class,
             () -> new InquiryModel("qwen3.5:27b", "https://api.ollama.com"));

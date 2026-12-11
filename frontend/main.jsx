@@ -240,6 +240,14 @@ function Desk() {
                 }}>
                   {data.orders.map(item => <option key={item.id} value={item.id}>{item.id} · {item.customer}</option>)}
                 </select></label>
+                <button type="button" className="secondary" disabled={!orderId} onClick={() => run(async () => {
+                  const generated = await api('/inquiries/generate', 'POST', { orderId });
+                  setText(generated.text);
+                  clearReview();
+                  setNotice(generated.source + (generated.model ? ' · ' + generated.model : '') +
+                    ' — 가상 고객 문의입니다. 내용을 확인한 뒤 문의 접수 및 분석을 누르세요.');
+                })}>AI 고객 문의 만들기</button>
+                <p className="muted">선택한 주문 상태에 맞는 가상 문의를 만듭니다. 다시 누르면 새로 생성하며, AI 연결이 없으면 기본 예시를 사용합니다.</p>
                 <label>고객 메시지<textarea required maxLength={2000} rows="4" value={text}
                   onChange={event => { setText(event.target.value); clearReview(); }}
                   placeholder="접수한 문의 내용을 입력하세요." /></label>
