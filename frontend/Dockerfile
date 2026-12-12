@@ -2,7 +2,7 @@ FROM node:24-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
-COPY build.mjs main.jsx PolicyBook.jsx index.html desk.css ./
+COPY build.mjs *.jsx index.html desk.css ./
 RUN npm run build
 
 FROM nginx:1.28-alpine

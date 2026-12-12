@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import PolicyBook from './PolicyBook.jsx';
+import { Pager, PagedText } from './Panels.jsx';
 
 const samples = [
   ['ORD-1024', '어제 주문했는데 결제를 취소해 주세요.', '결제 취소'],
@@ -30,73 +31,65 @@ function loadPolicyVersions(id, signal) {
 
 function PolicyEditor({ guides, publish, preview, openBook }) {
   const [id, setId] = useState('');
+  const [body, setBody] = useState('');
+  const [days, setDays] = useState(7);
   const [impact, setImpact] = useState(null);
-  const [opened, setOpened] = useState(null);
+  const [tab, setTab] = useState('edit');
+  const [casePage, setCasePage] = useState(0);
   const guide = guides.find(item => item.id === id);
   const comparison = impact?.beforeVersion === guide?.version ? impact : null;
-  return <section>
-    <div className="document">
-      <h2>정책 문서 관리</h2>
+  function selectGuide(nextId) {
+    const next = guides.find(item => item.id === nextId);
+    setId(nextId); setBody(next?.policy || ''); setDays(next?.returnDays || 7);
+    setImpact(null); setTab('edit');
+  }
+  return <section className="panel">
+    <div className="document"><h2>정책 관리</h2>
       <button type="button" className="secondary" disabled={!guides.length}
-        onClick={() => openBook(guide || guides[0])}>정책서 열기</button>
-    </div>
-    <label>수정할 문서
-      <select value={id} onChange={event => {
-        setId(event.target.value);
-        setImpact(null);
-        setOpened(null);
+        onClick={() => openBook(guide || guides[0])}>정책서 읽기</button></div>
+    <label>수정할 문서<select value={id} onChange={event => selectGuide(event.target.value)}>
+      <option value="">문서 선택</option>
+      {guides.map(item => <option key={item.id} value={item.id}>{item.title} · v{item.version}</option>)}
+    </select></label>
+    {guide && <>
+      <div className="tabs"><button type="button" aria-pressed={tab === 'edit'} onClick={() => setTab('edit')}>본문 편집</button>
+        <button type="button" disabled={!comparison} aria-pressed={tab === 'impact'} onClick={() => setTab('impact')}>변경 영향</button></div>
+      <form className="panel-form" hidden={tab !== 'edit'} onSubmit={event => {
+        event.preventDefault();
+        const edit = { version: guide.version, policy: body, ...(guide.returnDays != null && { returnDays: Number(days) }) };
+        if (event.nativeEvent.submitter?.value === 'preview') {
+          preview(edit, value => { setImpact(value); setCasePage(0); setTab('impact'); });
+        } else publish(guide.id, edit);
       }}>
-        <option value="">문서 선택</option>
-        {guides.map(item => <option key={item.id} value={item.id}>{item.title} · v{item.version}</option>)}
-      </select>
-    </label>
-    {guide && <form key={guide.id + guide.version} onChange={() => {
-      setImpact(null);
-      setOpened(null);
-    }} onSubmit={event => {
-      event.preventDefault();
-      const fields = new FormData(event.currentTarget);
-      const edit = { version: guide.version, policy: fields.get('policy') };
-      if (guide.returnDays != null) edit.returnDays = Number(fields.get('returnDays'));
-      if (event.nativeEvent.submitter?.value === 'preview') {
-        preview(edit, setImpact);
-      } else {
-        publish(guide.id, edit);
-      }
-    }}>
-      <label>정책 본문<textarea name="policy" rows="7" required maxLength={20000} defaultValue={guide.policy} />
-        <small className="muted">빈 줄로 문단을 나누고, 줄 앞에 ##를 붙여 소제목을 넣을 수 있습니다.</small>
-      </label>
-      {guide.returnDays != null && <label>배송 완료일부터 변심 반품 가능 기간 (일)
-        <input name="returnDays" type="number" min="1" max="90" required defaultValue={guide.returnDays} />
-      </label>}
-      <div className="samples">
-        {guide.returnDays != null && <button className="secondary" value="preview">변경 영향 미리보기</button>}
-        <button disabled={guide.returnDays != null && !comparison}>새 버전 게시</button>
-      </div>
-    </form>}
-    {comparison && <>
-      <h3>반품 정책 변경 영향</h3>
-      <p>v{comparison.beforeVersion} ({comparison.beforeDays}일) → v{comparison.afterVersion} ({comparison.afterDays}일) ·
-        처리 판단 변경 {comparison.cases.filter(item => item.changed).length}/{comparison.cases.length}건</p>
-      <div className="table-scroll"><table>
-        <thead><tr><th scope="col">검토 사례</th><th scope="col">현재</th><th scope="col">게시 예정</th></tr></thead>
-        <tbody>{comparison.cases.map((item, index) => <tr key={index} className={item.changed ? 'changed' : ''}>
-          <th scope="row"><button className="secondary" aria-expanded={opened === index}
-            onClick={() => setOpened(opened === index ? null : index)}>{item.label}</button></th>
-          <td>{item.before.label}</td><td>{item.after.label}</td>
-        </tr>)}</tbody>
-      </table></div>
-      {opened != null && <div className="policy">
-        <p>배송 완료일 {comparison.cases[opened].deliveredOn || '미확인'} · 판단 기준일 {comparison.cases[opened].assessedOn}</p>
-        <p><strong>현재 답변</strong> {comparison.cases[opened].before.draft}</p>
-        <p><strong>게시 후 답변</strong> {comparison.cases[opened].after.draft}</p>
-      </div>}
+        <label className="editor-label">정책 본문<textarea required maxLength={20000} value={body}
+          onChange={event => { setBody(event.target.value); setImpact(null); }} /></label>
+        {guide.returnDays != null && <label className="inline-label">변심 반품 기한 (일)
+          <input type="number" min="1" max="90" required value={days}
+            onChange={event => { setDays(event.target.value); setImpact(null); }} /></label>}
+        <div className="actions">
+          {guide.returnDays != null && <button className="secondary" value="preview">변경 영향 미리보기</button>}
+          <button disabled={guide.returnDays != null && !comparison}>새 버전 게시</button>
+        </div>
+      </form>
+      {tab === 'impact' && comparison && <>
+        <p>v{comparison.beforeVersion} ({comparison.beforeDays}일) → v{comparison.afterVersion} ({comparison.afterDays}일) ·
+          판단 변경 {comparison.cases.filter(item => item.changed).length}/{comparison.cases.length}건</p>
+        <PagedText key={casePage} text={(() => {
+          const item = comparison.cases[casePage];
+          return item ? `${item.label}\n배송 완료일: ${item.deliveredOn || '미확인'} · 판단일: ${item.assessedOn}\n\n현재: ${item.before.label}\n${item.before.draft}\n\n변경 후: ${item.after.label}\n${item.after.draft}` : '비교 사례가 없습니다.';
+        })()} />
+        <Pager page={casePage} count={comparison.cases.length} onChange={setCasePage} label="검토 사례" />
+      </>}
     </>}
+    {!guide && <p className="muted">문서를 선택하면 본문 편집과 변경 영향 검토를 진행할 수 있습니다.</p>}
   </section>;
 }
 
 function Desk() {
+  const [menu, setMenu] = useState('inquiry');
+  const [listPage, setListPage] = useState(0);
+  const [answerTab, setAnswerTab] = useState('draft');
+  const [orderTab, setOrderTab] = useState('summary');
   const [data, setData] = useState({ orders: [], guides: [], events: [] });
   const [inbox, setInbox] = useState([]);
   const [orderId, setOrderId] = useState('');
@@ -165,6 +158,8 @@ function Desk() {
       setResult(review);
       setDraft(review.draft);
       setGuideId(review.guide?.id || '');
+      setAnswerTab('draft');
+      setMenu('answer');
     });
   }
 
@@ -193,6 +188,7 @@ function Desk() {
       const review = await api('/recommend', 'POST', { orderId, text });
       await reload();
       setComparisonDraft(review);
+      setAnswerTab('latest');
     });
   }
 
@@ -213,163 +209,134 @@ function Desk() {
     });
   }
 
-  return <>
-    <header><div className="shell"><p className="brand">고객 운영</p><h1>커머스 상담 데스크</h1></div></header>
-    <main className="shell">
-      <div className="feedback" aria-live="polite">
-        {busy && <p role="status">처리 중입니다…</p>}
-        {notice && <p role="status">{notice}</p>}
-        {error && <p role="alert">{error}</p>}
-      </div>
-      <fieldset disabled={busy}>
-        <div className="workspace">
-          <div className="column">
-            <section>
-              <h2>고객 문의</h2>
-              <div className="samples" aria-label="예시 문의">
-                {samples.map(([id, message, label]) => <button className="secondary" key={id} onClick={() => {
-                  setOrderId(id);
-                  setText(message);
-                  analyze(id, message, true);
-                }}>{label}</button>)}
-              </div>
-              <form onSubmit={event => { event.preventDefault(); analyze(orderId, text, true); }}>
-                <label>주문 목록<select value={orderId} onChange={event => {
-                  setOrderId(event.target.value);
-                  clearReview();
-                }}>
-                  {data.orders.map(item => <option key={item.id} value={item.id}>{item.id} · {item.customer}</option>)}
-                </select></label>
+  const menus = [['inquiry', '고객 문의'], ['answer', '답변 작성'], ['grounds', '근거·가이드'],
+    ['order', '주문 처리'], ['inbox', '접수 목록'], ['policies', '정책 관리']];
+  const ticket = inbox[Math.min(listPage, Math.max(0, inbox.length - 1))];
+  const orderEvents = data.events.filter(event => event.orderId === orderId);
+  return <div className="app-frame">
+    <header><h1>커머스 상담 데스크</h1><span className="brand">고객 운영</span></header>
+    <div className="app-layout">
+      <nav className="main-nav" aria-label="업무 메뉴">
+        {menus.map(([id, label]) => <button key={id} disabled={busy} aria-current={menu === id ? 'page' : undefined}
+          onClick={() => setMenu(id)}>{label}{id === 'inbox' && ` (${inbox.length})`}</button>)}
+      </nav>
+      <main>
+        <div className="feedback" aria-live="polite">
+          <span role={error ? 'alert' : 'status'} title={error || notice}>{busy ? '처리 중입니다…' : error || notice || '메뉴를 선택해 상담 업무를 진행하세요.'}</span>
+        </div>
+        <fieldset className="work-area" disabled={busy}>
+          <section className="panel" hidden={menu !== 'inquiry'}>
+            <h2>고객 문의</h2>
+            <div className="toolbar">
+              <label>주문 목록<select value={orderId} onChange={event => { setOrderId(event.target.value); clearReview(); }}>
+                {data.orders.map(item => <option key={item.id} value={item.id}>{item.id} · {item.customer}</option>)}
+              </select></label>
+              <label>예시 문의<select defaultValue="" onChange={event => {
+                if (event.target.value === '') return;
+                const [id, message] = samples[Number(event.target.value)];
+                setOrderId(id); setText(message); clearReview(); event.target.value = '';
+              }}><option value="">예시 선택</option>{samples.map((sample, index) => <option key={sample[0]} value={index}>{sample[2]}</option>)}</select></label>
+            </div>
+            <form className="panel-form" onSubmit={event => { event.preventDefault(); analyze(orderId, text, true); }}>
+              <label className="editor-label">고객 메시지<textarea required maxLength={2000} value={text}
+                onChange={event => { setText(event.target.value); clearReview(); }} placeholder="고객 문의를 입력하거나 AI로 만들어 보세요." /></label>
+              <div className="actions">
                 <button type="button" className="secondary" disabled={!orderId} onClick={() => run(async () => {
                   const generated = await api('/inquiries/generate', 'POST', { orderId });
-                  setText(generated.text);
-                  clearReview();
-                  setNotice(generated.source + (generated.model ? ' · ' + generated.model : '') +
-                    ' — 가상 고객 문의입니다. 내용을 확인한 뒤 문의 접수 및 분석을 누르세요.');
+                  setText(generated.text); clearReview();
+                  setNotice(generated.source + ' · 가상 문의를 확인한 뒤 접수하세요.');
                 })}>AI 고객 문의 만들기</button>
-                <p className="muted">선택한 주문 상태에 맞는 가상 문의를 만듭니다. 다시 누르면 새로 생성하며, AI 연결이 없으면 기본 예시를 사용합니다.</p>
-                <label>고객 메시지<textarea required maxLength={2000} rows="4" value={text}
-                  onChange={event => { setText(event.target.value); clearReview(); }}
-                  placeholder="접수한 문의 내용을 입력하세요." /></label>
                 <button disabled={!orderId || !text.trim()}>문의 접수 및 분석</button>
-              </form>
-            </section>
-            <section>
-              <div className="document"><h2>접수된 문의</h2>
-                <button className="secondary" onClick={() => run(refreshInbox)}>목록 새로고침</button>
               </div>
-              {inbox.length === 0 && <p className="muted">접수된 문의가 없습니다.</p>}
-              <ul className="inbox">{inbox.map(ticket => <li key={ticket.id}>
-                <button className="secondary" onClick={() => {
-                  const { orderId: id, text: message } = ticket.inquiry;
-                  setOrderId(id);
-                  setText(message);
-                  analyze(id, message);
-                }}>{ticket.inquiry.orderId} · {ticket.inquiry.text}</button>
-              </li>)}</ul>
-            </section>
-            {order && <section>
-              <h2>주문 정보</h2>
-              <p>{order.id} · {order.customer} <strong className="status">{order.status}</strong></p>
-              {order.status === '배송 완료' && <p>배송 완료일 {order.deliveredOn || '확인 필요'}</p>}
-              {selection?.error && <p role="alert">{selection.error}</p>}
-              {detail && <>
-                <h3>주문 상품</h3>
-                <ul>{detail.items.map(item => <li key={item.lineNumber}>
-                  {item.productName} · {won.format(item.unitPriceWon)} × {item.quantity}
-                </li>)}</ul>
-                <h3>결제</h3>
-                {detail.payment ? <p>{detail.payment.id} · {won.format(detail.payment.amountWon)} · {
-                  detail.payment.status === 'CANCELLED' ? '결제 취소 완료' : '결제 완료'
-                }</p> : <p>등록된 결제가 없습니다.</p>}
-                {detail.returnRequest && <p>반품 접수 정책 v{detail.returnRequest.policyVersion}</p>}
-              </>}
-              <div className="samples">
-                <button disabled={order.status !== '결제 완료'} onClick={() => perform('cancel', '결제 취소')}>결제 취소</button>
-                <button disabled={order.status !== '배송 완료' || stale ||
-                  (result?.decision && result.decision.outcome !== 'ELIGIBLE')}
-                  onClick={() => perform('return', '변심 반품 접수')}>변심 반품 접수</button>
-                {order.status === '결제 완료' && <button className="secondary" onClick={() => perform('ship', '모의 출고')}>모의 출고</button>}
-              </div>
-              <h3>처리 이력</h3>
-              {data.events.filter(event => event.orderId === orderId).length === 0 && <p className="muted">아직 처리 기록이 없습니다.</p>}
-              <ul>{data.events.filter(event => event.orderId === orderId).map(event =>
-                <li key={event.time}>{event.description} · {new Date(event.time).toLocaleString('ko-KR')}</li>)}</ul>
-            </section>}
-          </div>
-          <div className="column">
-            <section>
-              <h2>답변 및 조작 가이드</h2>
-              {result ? <p>{result.message} <span className="status">
-                {result.source}{result.model && ' · ' + result.model}
-              </span></p> :
-                <p className="muted">문의를 접수하면 답변 초안과 적용할 문서를 확인할 수 있습니다.</p>}
-              {stale && <div className="policy" role="status">
-                <p>초안 근거 v{result.guide.version} 이후 v{latestReviewGuide.version} 정책이 게시됐습니다.</p>
-                <button className="secondary" onClick={refreshReview}>최신 정책으로 새 초안 확인</button>
-              </div>}
-              {comparisonDraft && <div className="policy">
-                <h3>새 초안 {comparisonDraft.guide && '· v' + comparisonDraft.guide.version}</h3>
-                <p>{comparisonDraft.draft || '새 초안을 찾지 못했습니다.'}</p>
-                <button disabled={!comparisonDraft.draft || comparisonDraft.guide?.version !== latestReviewGuide?.version}
-                  onClick={() => {
-                    setDraft(comparisonDraft.draft);
-                    setResult(comparisonDraft);
-                    setGuideId(comparisonDraft.guide?.id || '');
-                    setComparisonDraft(null);
-                  }}>새 초안 적용</button>
-              </div>}
-              {result?.decision && <p><strong>{result.decision.label}</strong> · {result.decision.reason}</p>}
-              {result?.guide && <div className="policy-excerpts">
-                <div className="document">
-                  <h3>관련 정책 발췌</h3>
-                  {result.excerptSource && <span className="status">{result.excerptSource}</span>}
-                </div>
-                <p className="muted">{result.guide.title} · v{result.guide.version}</p>
-                {result.excerpts?.length ? result.excerpts.map(excerpt => <blockquote key={excerpt.id}>
-                  {excerpt.heading && <strong>{excerpt.heading}</strong>}
-                  <p>{excerpt.text}</p>
-                </blockquote>) : <p>이 문의에 바로 적용할 수 있는 정책 구절을 찾지 못했습니다.</p>}
-                <button className="secondary" onClick={() => setBookChapter(result.guide)}>근거 정책서 열기</button>
-              </div>}
-              {result?.plan && <div>
-                <h3>AI 대응 방안</h3>
-                <p className="policy">{result.plan}</p>
-              </div>}
-              {result && draft && <label>고객 답변 초안<textarea rows="5" value={draft} onChange={event => setDraft(event.target.value)} /></label>}
-              {result && draft && <button disabled={stale} className="secondary" onClick={() => run(async () => {
-                await navigator.clipboard.writeText(draft);
-                setNotice('답변을 복사했습니다.');
-              })}>답변 복사</button>}
-              <label>참고 문서<select value={guideId} onChange={event => setGuideId(event.target.value)}>
-                <option value="">문서 선택</option>
-                {data.guides.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
-              </select></label>
-              {guide && <>
-                <div className="document"><strong>{guide.title} · v{guide.version}</strong>
-                  <button className="secondary" onClick={() => setBookChapter(guide)}>정책 확인</button>
-                </div>
-                <h3>프로그램 조작 방법</h3>
-                <ol>{guide.steps.map(step => <li key={step}>{step}</li>)}</ol>
-              </>}
-            </section>
+            </form>
+          </section>
+          <section className="panel" hidden={menu !== 'answer'}>
+            <div className="document"><h2>답변 작성</h2><span className="status">{orderId || '주문 미선택'} · {result?.source || '분석 전'}</span></div>
+            <div className="tabs">
+              {['draft', 'plan', 'message', ...(comparisonDraft ? ['latest'] : [])].map(tab => <button key={tab} aria-pressed={answerTab === tab}
+                onClick={() => setAnswerTab(tab)}>{({ draft: '답변 초안', plan: '대응 방안', message: '고객 원문', latest: '새 초안 비교' })[tab]}</button>)}
+            </div>
+            {stale && <div className="document warning"><span>정책이 갱신되었습니다. 새 초안을 확인하세요.</span>
+              <button onClick={refreshReview}>최신 정책 확인</button></div>}
+            {answerTab === 'draft' && <>
+              {result?.decision && <p className="status">{result.decision.label} · {result.decision.reason}</p>}
+              <label className="editor-label">고객 답변 초안<textarea value={draft} onChange={event => setDraft(event.target.value)}
+                placeholder="고객 문의를 분석하면 답변 초안이 표시됩니다." /></label>
+              <div className="actions"><button disabled={stale || !draft} onClick={() => run(async () => {
+                await navigator.clipboard.writeText(draft); setNotice('답변을 복사했습니다.');
+              })}>답변 복사</button><button className="secondary" onClick={() => setMenu('grounds')}>근거 확인</button>
+                <button className="secondary" onClick={() => setMenu('order')}>주문 처리</button></div>
+            </>}
+            {answerTab === 'plan' && <PagedText text={result?.plan || '추천 대응 방안이 없습니다. 근거·가이드에서 정책과 조작 방법을 확인하세요.'} />}
+            {answerTab === 'message' && <PagedText text={text || '접수한 고객 메시지가 없습니다.'} />}
+            {answerTab === 'latest' && comparisonDraft && <>
+              <PagedText text={`현재 초안\n${draft}\n\n새 초안 · v${comparisonDraft.guide?.version || '-'}\n${comparisonDraft.draft || '새 초안을 찾지 못했습니다.'}`} />
+              <button disabled={!comparisonDraft.draft || comparisonDraft.guide?.version !== latestReviewGuide?.version} onClick={() => {
+                setDraft(comparisonDraft.draft); setResult(comparisonDraft); setGuideId(comparisonDraft.guide?.id || '');
+                setComparisonDraft(null); setAnswerTab('draft');
+              }}>새 초안 적용</button>
+            </>}
+          </section>
+          <section className="panel" hidden={menu !== 'grounds'}>
+            <h2>근거 정책과 조작 가이드</h2>
+            <label>참고 문서<select value={guideId} onChange={event => setGuideId(event.target.value)}>
+              <option value="">문서 선택</option>{data.guides.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
+            </select></label>
+            <PagedText text={[
+              result?.guide ? `추천 근거: ${result.guide.title} · v${result.guide.version}` : '추천 근거가 없습니다.',
+              ...(result?.excerpts || []).map(item => `${item.heading || '발췌'}\n${item.text}`),
+              guide ? `선택 문서: ${guide.title} · v${guide.version}\n프로그램 조작 방법\n${guide.steps.map((step, i) => `${i + 1}. ${step}`).join('\n\n')}` : ''
+            ].join('\n\n')} />
+            <div className="actions"><button disabled={!guide} onClick={() => setBookChapter(guide)}>선택 정책서 읽기</button>
+              <button className="secondary" disabled={!result?.guide} onClick={() => setBookChapter(result.guide)}>추천 근거 원문</button></div>
+          </section>
+          <section className="panel" hidden={menu !== 'order'}>
+            <div className="document"><h2>주문 처리</h2><span className="status">{order?.status || '주문 미선택'}</span></div>
+            <label>주문<select value={orderId} onChange={event => { setOrderId(event.target.value); clearReview(); }}>
+              {data.orders.map(item => <option key={item.id} value={item.id}>{item.id} · {item.customer}</option>)}
+            </select></label>
+            <div className="tabs"><button aria-pressed={orderTab === 'summary'} onClick={() => setOrderTab('summary')}>상품·결제</button>
+              <button aria-pressed={orderTab === 'events'} onClick={() => setOrderTab('events')}>처리 이력 ({orderEvents.length})</button></div>
+            <PagedText text={orderTab === 'events' ? (orderEvents.map(event => `${event.description} · ${new Date(event.time).toLocaleString('ko-KR')}`).join('\n\n') || '아직 처리 기록이 없습니다.')
+              : selection?.error || (detail ? [
+                `주문: ${order.id} · ${order.customer}\n배송 완료일: ${order.deliveredOn || '미확인'}`,
+                '주문 상품\n' + detail.items.map(item => `${item.productName} · ${won.format(item.unitPriceWon)} × ${item.quantity}`).join('\n'),
+                detail.payment ? `결제: ${detail.payment.id} · ${won.format(detail.payment.amountWon)} · ${detail.payment.status === 'CANCELLED' ? '결제 취소 완료' : '결제 완료'}` : '등록된 결제가 없습니다.',
+                detail.returnRequest ? `반품 접수 정책 v${detail.returnRequest.policyVersion}` : ''
+              ].join('\n\n') : '주문 정보를 확인 중입니다.')} />
+            <div className="actions">
+              <button disabled={order?.status !== '결제 완료'} onClick={() => perform('cancel', '결제 취소')}>결제 취소</button>
+              <button disabled={order?.status !== '배송 완료' || stale || (result?.decision && result.decision.outcome !== 'ELIGIBLE')}
+                onClick={() => perform('return', '변심 반품 접수')}>변심 반품 접수</button>
+              <button className="secondary" disabled={order?.status !== '결제 완료'} onClick={() => perform('ship', '모의 출고')}>모의 출고</button>
+            </div>
+          </section>
+          <section className="panel" hidden={menu !== 'inbox'}>
+            <div className="document"><h2>접수 목록 · {inbox.length}건</h2><button className="secondary" onClick={() => run(refreshInbox)}>새로고침</button></div>
+            <label>접수된 문의<select value={ticket?.id || ''} onChange={event => setListPage(inbox.findIndex(item => item.id === event.target.value))}>
+              {!inbox.length && <option value="">접수된 문의 없음</option>}
+              {inbox.map((item, index) => <option key={item.id} value={item.id}>{index + 1}. {item.inquiry.orderId} · {item.inquiry.text.slice(0, 35)}</option>)}
+            </select></label>
+            <PagedText text={ticket?.inquiry.text || '접수된 문의가 없습니다.'} />
+            <Pager page={Math.min(listPage, Math.max(0, inbox.length - 1))} count={inbox.length} onChange={setListPage} label="문의" />
+            <button disabled={!ticket} onClick={() => {
+              const { orderId: id, text: message } = ticket.inquiry;
+              setOrderId(id); setText(message); analyze(id, message);
+            }}>이 문의로 상담 계속하기</button>
+          </section>
+          <div className="policy-container" hidden={menu !== 'policies'}>
             <PolicyEditor guides={data.guides} openBook={setBookChapter}
               preview={(edit, show) => run(async () => show(await api('/guides/return/impact', 'POST', edit)))}
               publish={(id, edit) => run(async () => {
-              try {
-                const published = await api('/guides/' + id, 'PUT', edit);
-                setNotice(published.title + ' v' + published.version + ' 게시 완료');
-              } finally {
-                await reload();
-              }
-            })} />
+                try { const published = await api('/guides/' + id, 'PUT', edit); setNotice(published.title + ' v' + published.version + ' 게시 완료'); }
+                finally { await reload(); }
+              })} />
           </div>
-        </div>
-      </fieldset>
-    </main>
-    {bookChapter && <PolicyBook initial={bookChapter} guides={data.guides}
-      loadVersions={loadPolicyVersions} close={() => setBookChapter(null)} />}
-  </>;
+        </fieldset>
+      </main>
+    </div>
+    {bookChapter && <PolicyBook initial={bookChapter} guides={data.guides} loadVersions={loadPolicyVersions} close={() => setBookChapter(null)} />}
+  </div>;
 }
 
 createRoot(document.getElementById('root')).render(<Desk />);
