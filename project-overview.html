@@ -1,172 +1,166 @@
 <!doctype html>
 <html lang="ko">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>커머스 상담 데스크 · 프로젝트 소개</title>
-  <style>
-    :root { color-scheme: light; color: #162a26; background: #f3f6f1; font-family: system-ui, "Malgun Gothic", sans-serif; line-height: 1.65; }
-    * { box-sizing: border-box; }
-    body { margin: 0; }
-    .wrap { width: min(1080px, calc(100% - 40px)); margin: auto; }
-    header { background: #15352d; color: #f6fbf5; padding: clamp(42px, 9vw, 90px) 0; }
-    h1 { font-size: clamp(2.2rem, 6vw, 4.3rem); line-height: 1.1; margin: 0 0 18px; letter-spacing: -.055em; }
-    h2 { font-size: clamp(1.45rem, 3vw, 2rem); line-height: 1.28; margin: 0 0 12px; letter-spacing: -.04em; }
-    h3 { font-size: 1rem; margin: 0 0 6px; }
-    p { margin: 0 0 12px; }
-    header p { color: #d5e8de; max-width: 650px; }
-    main { display: grid; gap: 24px; padding: 32px 0 52px; }
-    section { background: #fff; border: 1px solid #d9e4db; border-radius: 16px; padding: clamp(18px, 4vw, 35px); }
-    ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 18px; margin: 18px 0 0; padding-left: 23px; }
-    ol p, .muted { color: #445a51; }
-    .controls { display: flex; gap: 10px; flex-wrap: wrap; margin-block: 18px; }
-    button { font: inherit; padding: 7px 14px; border-radius: 7px; border: 1px solid #648278; background: #fff; color: #17382f; cursor: pointer; }
-    button[aria-pressed="true"] { background: #15352d; color: white; }
-    :focus-visible { outline: 3px solid #317f67; outline-offset: 3px; }
-    .table-scroll { overflow-x: auto; }
-    table { border-collapse: collapse; width: 100%; min-width: 435px; }
-    th, td { text-align: left; border-bottom: 1px solid #dbe6de; padding: 10px; }
-    thead { background: #e9f0eb; }
-    tr.changed { background: #dff5e7; }
-    output { display: block; font-weight: 700; margin-bottom: 10px; }
-    .details { background: #f1f6f2; padding: 16px; border-radius: 8px; margin-top: 16px; }
-    .details p:last-child, li p { margin: 0; }
-    a { color: #195a49; }
-    header a { color: #f6fbf5; text-underline-offset: .2em; }
-    .rag figure { margin: 22px 0; }
-    .rag figcaption { font-weight: 750; margin-bottom: 10px; }
-    .rag .flow { list-style: none; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 23px; padding: 0; margin: 0; }
-    .flow li { position: relative; padding: 12px; background: #f1f6f2; border: 1px solid #cdded3; border-radius: 8px; }
-    .flow li:not(:last-child)::after { content: '→' / ''; position: absolute; inset: calc(50% - 13px) -23px auto auto; width: 22px; text-align: center; color: #336b57; }
-    .flow p, .branches p { font-size: .92rem; }
-    .connection { margin: -8px 0 15px; color: #445a51; padding-left: 10px; border-left: 2px solid #9cbaab; }
-    .branches { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
-    .branches div { padding: 12px; border-radius: 8px; background: #e9f5ed; }
-    .branches div:last-child { background: #faf2e5; }
-    .branches p { margin: 0; }
-    .rag details { margin-top: 12px; }
-    .rag summary { cursor: pointer; font-weight: 750; }
-    .rag details p { margin: 9px 0 0; }
-    @media (max-width: 670px) {
-      .rag .flow, .branches { grid-template-columns: 1fr; }
-      .flow li:not(:last-child)::after { content: '↓' / ''; inset: auto auto -24px calc(50% - 11px); }
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>커머스 상담 데스크 | 백엔드 프로젝트</title>
+<style>
+:root{--ink:#14253e;--blue:#2256df;--sub:#50617a;--line:#dce4ee;--green:#087663;--pale:#eef4ff;--paper:#f6f8fc}
+*{box-sizing:border-box}html{scroll-padding-top:22px}body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.7 "Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere;letter-spacing:-.025em}
+a{color:var(--blue);text-underline-offset:4px}a:hover{text-decoration:underline}button{font:inherit;cursor:pointer;color:inherit}a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #eb8d25;outline-offset:4px}
+.wrap{width:min(1120px,90%);margin:auto}header,nav,.row,.actions,.brand,.legend{display:flex;align-items:center;gap:20px;flex-wrap:wrap}header,.row{justify-content:space-between}header{min-height:76px;border-bottom:1px solid var(--line)}nav a,.brand{text-decoration:none;color:var(--ink);font-size:14px;font-weight:700}.brand{gap:10px;font-size:17px}.brand svg{width:33px}nav{gap:28px}.mono,.kicker,small{font:700 12px/1.5 Consolas,monospace;letter-spacing:.08em}.kicker{color:var(--blue);display:flex;gap:10px;align-items:center}.kicker:before{content:"";width:23px;height:2px;background:currentColor}
+h1,h2,h3,p,figure,dl,dd{margin:0}h1,h2,h3{line-height:1.32;letter-spacing:-.055em}h1{font-size:clamp(38px,4.45vw,64px);margin:17px 0 18px}h2{font-size:clamp(26px,3vw,38px);margin:10px 0 15px}h3{font-size:21px}p,dd{color:var(--sub)}.hero{display:grid;grid-template-columns:1.16fr 1fr;align-items:center;gap:3%;padding:42px 0 32px}.hero p{font-size:18px;max-width:490px}.art{width:100%;display:block}.actions{gap:12px;margin-top:26px}.btn,.switch button{padding:11px 18px;border-radius:10px;text-decoration:none;font-size:14px;font-weight:700;border:1px solid var(--line);background:white;color:var(--ink)}.btn:first-child,.switch button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:white}.btn:hover,.switch button:hover{box-shadow:0 4px 12px #163e8f1a;text-decoration:none}
+.metrics,.card{background:white;border:1px solid var(--line);border-radius:20px;box-shadow:0 6px 26px #243b6905}.metrics{display:grid;grid-template-columns:repeat(4,1fr);padding:24px 0}.metrics a{padding:0 28px;text-decoration:none;color:var(--sub);font-size:14px}.metrics a+a{border-left:1px solid var(--line)}.metrics b{display:block;font:700 32px/1.35 Arial,sans-serif;letter-spacing:-.04em;color:var(--ink)}.metrics a:hover b,em{color:var(--blue);font-style:normal}
+section{margin:70px 0}.card{padding:clamp(18px,3vw,36px);margin-top:24px}.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:28px}.node{position:relative;min-width:0}.node:not(:last-child):after{content:"→";position:absolute;right:-23px;top:15px;color:#7493c5;font-size:20px}.node i{display:grid;place-items:center;width:44px;height:44px;background:var(--pale);color:var(--blue);font:bold 17px Consolas,monospace;border-radius:13px;margin-bottom:14px}.node p,.note,figcaption,dd{font-size:14px}.node p{margin-top:8px}.example{background:#edf4ff;border-radius:12px;padding:18px 22px;margin-top:26px}.example b{display:block;margin-bottom:10px}.chip{display:inline-block;background:white;color:#254d9a;border-radius:7px;padding:4px 10px;margin:3px 4px 3px 0;font-size:13px;font-weight:bold}.note,figcaption{margin-top:14px;color:var(--sub)}
+.case{display:grid;grid-template-columns: .93fr 1.15fr;gap:5%;align-items:start}.case .card{margin:0}.case dt{margin-top:18px;font-weight:700}.case dd{margin-top:4px}.links{display:flex;flex-wrap:wrap;gap:14px;margin-top:18px;font-size:14px;font-weight:bold}.switch{display:flex;gap:5px}.switch button{padding:6px 13px}.row{gap:10px}.result{margin:20px 0 14px;font-size:15px}.result strong{font-size:28px;color:var(--blue)}.matrix{width:100%;border-collapse:collapse;font-size:14px;text-align:left}.matrix th,.matrix td{padding:9px 7px;border-bottom:1px solid var(--line)}.matrix th{font-size:12px;color:var(--sub)}.matrix .change{background:#edf9f5}.change td:last-child{color:var(--green);font-weight:bold}.answer{border-left:3px solid var(--blue);padding-left:14px;margin-top:18px;font-size:14px}.answer b{display:block;color:var(--ink)}
+.retry{background:#122742;color:white;border-color:#122742}.retry .note,.retry figcaption{color:#bfd1e9}.counts{display:flex;align-items:center;justify-content:space-between;margin:25px 0;gap:12px}.dots{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;width:34%;max-width:155px}.dots i{aspect-ratio:1;border-radius:50%;background:#8db9ff}.dots i:nth-child(even){background:#54dec2}.arrow{color:#96afd0;font-size:26px}.commit{background:#203d60;padding:13px 16px;border-radius:14px;text-align:center;font-size:13px}.commit b{display:block;font-size:36px;line-height:1.2;color:#73ebcd}.retry .row{border-top:1px solid #34506e;padding:11px 0;font-size:14px}.retry strong{color:#73ebcd}
+.arch{display:grid;grid-template-columns:1fr 28px 1.4fr 28px 1fr;align-items:center;text-align:center;gap:8px}.arch div{display:grid;gap:9px}.arch span,.arch b{padding:12px 8px;border-radius:10px;background:var(--paper);font-size:14px}.arch small{color:var(--sub)}.arch .core{padding:22px;background:var(--pale);border:1px solid #cdddfd;border-radius:14px}.core b{background:#fff;color:var(--blue)}.arch i{font-style:normal;font-size:24px;color:var(--blue)}
+details{border-top:1px solid var(--line);margin-top:20px;padding-top:16px}summary{font-weight:bold;cursor:pointer}details p{margin:10px 0}code{font:14px/1.6 Consolas,monospace;overflow-wrap:anywhere}.resume{background:#e9f0ff;border-radius:18px;padding:28px}.resume p{margin-top:12px;color:#284264}footer{border-top:1px solid var(--line);padding:20px 0 36px;font-size:14px}
+@media(max-width:880px){.hero,.case{grid-template-columns:1fr;gap:26px}.art{max-width:420px;margin:auto}.metrics{grid-template-columns:1fr 1fr;row-gap:22px}.metrics a:nth-child(3){border:0}.flow{grid-template-columns:1fr 1fr}.node:nth-child(2):after{content:none}.arch{grid-template-columns:1fr}.arch i{transform:rotate(90deg)}header{padding:15px 0;gap:12px}nav{gap:16px}.case .card{margin:0}}
+@media(max-width:540px){.wrap{width:92%}nav a{font-size:13px}.hero{padding:32px 0 22px}.hero p{font-size:16px}.actions .btn{padding:10px 13px}.metrics a{font-size:12px;padding:0 13px}.metrics b{font-size:25px}.flow{grid-template-columns:1fr}.node:not(:last-child):after{content:none}.node i{float:left;margin:0 14px 10px 0}.node p{margin-left:58px}section{margin:46px 0}.matrix{font-size:12px}.matrix td,.matrix th{padding:9px 4px}.commit{padding:10px;font-size:12px}.dots{gap:3px}.counts{gap:5px}.resume{padding:20px}}
+@media print{body{background:#fff;font-size:12px;print-color-adjust:exact}header nav,.actions,.switch{display:none}.wrap{width:100%}section,figure,.metrics{break-inside:avoid}section{margin:26px 0}.hero{grid-template-columns:1.2fr 1fr}.art{max-width:300px}.card{box-shadow:none}.case{display:block}.case .card{margin-top:12px}details>*{display:block}}
+</style>
 </head>
 <body>
-  <header><div class="wrap">
-    <h1>커머스 상담 데스크</h1>
-    <p>문의가 들어오면 주문과 정책을 확인하고 상담원의 다음 조치를 안내합니다. 정책을 게시하기 전에는 같은 문의의 처리 결과가 어떻게 달라지는지 비교할 수 있습니다.</p>
-    <a href="#rag">RAG 설계와 흐름도 보기</a>
-  </div></header>
-  <main class="wrap">
-    <section aria-labelledby="workflow">
-      <h2 id="workflow">문의 접수부터 승인까지</h2>
-      <ol>
-        <li><h3>문의 열기</h3><p>결제 취소, 반품, 환불 상태 문의를 주문과 연결합니다.</p></li>
-        <li><h3>근거 확인</h3><p>주문 상태와 정책 버전, 상담원이 사용할 버튼을 확인합니다.</p></li>
-        <li><h3>고객 답변 검토</h3><p>AI 대응 방안을 참고하고 고객에게 보낼 문안을 편집합니다.</p></li>
-        <li><h3>조치 승인</h3><p>서버가 최신 정책과 주문 상태를 재검증한 뒤 모의 처리를 기록합니다.</p></li>
-      </ol>
-    </section>
-    <section aria-labelledby="preview">
-      <h2 id="preview">반품 정책 변경 영향 미리보기</h2>
-      <p class="muted">배송 완료일을 기준으로 판단하는 모의 사례입니다. 게시 예정 기한을 바꾸면 처리 결과와 10일째 문의의 안내 문구가 함께 바뀝니다.</p>
-      <div class="controls" role="group" aria-label="게시 예정 반품 기한">
-        <button type="button" data-days="7" aria-pressed="false">7일 유지</button>
-        <button type="button" data-days="14" aria-pressed="true">14일로 변경</button>
-      </div>
-      <output id="summary" aria-live="polite">처리 판단 변경 2건 / 모의 사례 5건</output>
-      <div class="table-scroll"><table>
-        <thead><tr><th scope="col">모의 문의</th><th scope="col">현재 · 7일</th><th scope="col" id="after-column">게시 예정 · 14일</th></tr></thead>
-        <tbody id="cases">
-          <tr data-elapsed="5"><th scope="row">배송 완료 후 5일</th><td>접수 가능</td><td>접수 가능</td></tr>
-          <tr data-elapsed="7"><th scope="row">기한 마지막 날 · 7일</th><td>접수 가능</td><td>접수 가능</td></tr>
-          <tr class="changed" data-elapsed="8"><th scope="row">기한 하루 초과 · 8일</th><td>기간 초과</td><td>접수 가능</td></tr>
-          <tr class="changed" data-elapsed="10"><th scope="row">배송 완료 후 10일</th><td>기간 초과</td><td>접수 가능</td></tr>
-          <tr data-elapsed=""><th scope="row">배송 완료일 누락</th><td>확인 필요</td><td>확인 필요</td></tr>
-        </tbody>
-      </table></div>
-      <div class="details">
-        <h3>10일째 문의에 보낼 답변</h3>
-        <p><strong>현재</strong> 배송 완료 후 7일이 지나 변심 반품 접수 기간이 종료되었습니다.</p>
-        <p><strong>게시 후</strong> <span id="new-draft">배송 완료 후 14일 이내로, 변심 반품을 접수할 수 있습니다.</span></p>
-      </div>
-    </section>
-    <section class="rag" aria-labelledby="rag">
-      <h2 id="rag">정책 검색을 RAG로 고도화하기</h2>
-      <p>RAG는 문의가 들어올 때 관련 문서를 검색하고, 찾은 문서 조항을 AI에 전달해 답변의 근거로 쓰는 방식입니다. 현재 데스크는 문의 유형과 주문 상태로 등록된 정책서를 선택합니다. 아래는 정책서가 여러 스토어와 상품군으로 늘어날 때 적용할 설계입니다.</p>
-
-      <figure aria-labelledby="rag-index">
-        <figcaption id="rag-index">정책 게시 흐름 · 검색할 자료 준비</figcaption>
-        <ol class="flow" role="list">
-          <li><h3>정책 등록</h3><p>문서 ID, 버전, 적용 범위와 시행일을 지정합니다.</p></li>
-          <li><h3>조항 분리</h3><p>제목과 조항 ID를 보존하고, 예외 조건은 관련 본문과 함께 저장합니다.</p></li>
-          <li><h3>로컬 인덱스 생성</h3><p>키워드 검색용 텍스트와 로컬 임베딩 모델이 만든 의미 벡터를 저장합니다.</p></li>
-          <li><h3>검토 후 게시</h3><p>기존 문의로 변경 영향을 확인하고 인덱싱이 완료된 버전을 활성화합니다.</p></li>
-        </ol>
-      </figure>
-      <p class="connection">게시된 정책 인덱스를 문의 검색에 사용합니다. 이전 버전은 과거 답변의 근거를 확인할 수 있도록 보관합니다.</p>
-
-      <figure aria-labelledby="rag-query">
-        <figcaption id="rag-query">문의 처리 흐름 · 근거가 있는 안내 제공</figcaption>
-        <ol class="flow" role="list">
-          <li><h3>문의와 주문 확인</h3><p>Spring Boot가 주문 상태와 배송 완료일을 조회하고 검색에 필요한 정보를 추립니다.</p></li>
-          <li><h3>적용 범위 제한</h3><p>열람 권한, 게시 상태, 스토어와 상품, 정책 적용 기준일로 후보를 좁힙니다.</p></li>
-          <li><h3>키워드·의미 검색</h3><p>조항 번호와 정확한 용어를 찾고, 표현이 달라도 뜻이 비슷한 문구를 함께 검색합니다.</p></li>
-          <li><h3>근거와 주문 검증</h3><p>서버가 조항의 적용 조건과 주문 사실을 확인합니다.</p></li>
-        </ol>
-        <div class="branches">
-          <div><h3>근거 충분 → 로컬 AI 추천</h3><p>로컬 Qwen에 검증된 조항과 서버 판단을 전달합니다. 화면에는 대응 방안과 인용한 조항을 표시합니다.</p></div>
-          <div><h3>근거 부족·충돌 → 상담원 확인</h3><p>누락 데이터나 충돌한 조항을 표시하고 상담원이 추가로 확인할 사항을 안내합니다.</p></div>
-        </div>
-      </figure>
-
-      <details class="details" open>
-        <summary>예시 · “열흘 전에 받은 걸 돌려보내고 싶어요”</summary>
-        <p>의미 검색으로 변심 반품을 찾고, 스토어와 적용일로 <strong>변심 반품 v2 · 3조</strong>를 선택합니다. 서버는 배송 완료 후 10일과 기한 14일을 비교해 접수 가능으로 판단합니다. AI는 확인된 판단을 설명하고, 상담 화면은 해당 조항의 내용과 버전을 표시합니다. 배송 완료일이 없으면 <strong>확인 필요</strong>로 넘깁니다.</p>
-      </details>
-      <details class="details">
-        <summary>구현과 평가에서 확인할 항목</summary>
-        <p>첫 단계에서는 조항 검색과 버전 인용을 추가하고, 같은 문의 집합에서 키워드 검색과 키워드·의미 검색을 비교합니다. 기대 조항이 상위 3개에 포함되는 비율, 추천이 인용 조항에 의해 뒷받침되는 비율, 필수 정보 누락 시 보류하는 비율을 각각 측정합니다.</p>
-        <p>인용 ID가 검색된 후보에 있는지 서버에서 확인합니다. 인용한 조항이 실제로 추천을 뒷받침하는지는 기대 답안과 비교해 평가합니다. 검색과 생성에 필요한 데이터는 로컬 서버에서 처리합니다.</p>
-      </details>
-      <p class="muted">검색 설계 참고 자료 · <a href="https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/rag/rag-information-retrieval">Microsoft Learn RAG 검색 설계</a></p>
-    </section>
-    <section aria-labelledby="checks">
-      <h2 id="checks">운영 중 확인하는 상황</h2>
-      <ul>
-        <li>상담 도중 새 정책이 게시되면 수정한 문안을 보존하고 새 초안과 비교합니다.</li>
-        <li>배송 완료일이 없으면 상담원에게 추가 확인을 요청합니다.</li>
-        <li>서버가 반품 가능 여부와 고객 안내의 핵심 판단을 작성합니다. 로컬 AI는 정책에 맞춘 대응 방안을 제안합니다.</li>
-      </ul>
-      <p class="muted">이 파일은 브라우저에서 바로 열 수 있는 독립 소개 자료입니다. 예시는 고정된 모의 데이터로 계산합니다.</p>
-      <p><a href="README.md">프로젝트 실행과 검증 방법</a> · <a href="http://127.0.0.1:8080/">실행 중인 상담 데스크 열기</a></p>
-    </section>
-  </main>
-  <script>
-    const buttons = document.querySelectorAll('[data-days]');
-    const rows = document.querySelectorAll('#cases tr');
-    for (const button of buttons) {
-      button.addEventListener('click', () => {
-        const days = Number(button.dataset.days);
-        let changed = 0;
-        for (const row of rows) {
-          const elapsed = row.dataset.elapsed;
-          const after = elapsed === '' ? '확인 필요' : Number(elapsed) <= days ? '접수 가능' : '기간 초과';
-          const differs = row.cells[1].textContent !== after;
-          row.cells[2].textContent = after;
-          row.classList.toggle('changed', differs);
-          if (differs) changed++;
-        }
-        for (const choice of buttons) choice.setAttribute('aria-pressed', choice === button);
-        document.getElementById('after-column').textContent = '게시 예정 · ' + days + '일';
-        document.getElementById('summary').textContent = '처리 판단 변경 ' + changed + '건 / 모의 사례 ' + rows.length + '건';
-        document.getElementById('new-draft').textContent = days >= 10
-          ? '배송 완료 후 ' + days + '일 이내로, 변심 반품을 접수할 수 있습니다.'
-          : '배송 완료 후 ' + days + '일이 지나 변심 반품 접수 기간이 종료되었습니다.';
-      });
-    }
-  </script>
+<div class="wrap">
+<header><a class="brand" href="#top"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#2256df"/><path d="M9 10h18v13H17l-6 5v-5H9z" fill="white"/><path d="m14 16 3 3 6-6" fill="none" stroke="#2256df" stroke-width="2.3"/></svg>Commerce Desk</a>
+<nav aria-label="소개 목차"><a href="#flow">상담 흐름</a><a href="#policy">정책 변경</a><a href="#retry">중복 취소</a><a href="#architecture">설계·검증</a></nav></header>
+<main id="top">
+<div class="hero"><div>
+<div class="kicker">BACKEND PORTFOLIO &nbsp; / &nbsp; 01</div>
+<h1>커머스 상담 데스크</h1>
+<p>고객 문의에 맞는 정책과 답변 초안을 한곳에서 확인합니다. 상담원이 취소나 반품을 승인할 때 서버가 최신 정책과 주문 상태를 다시 검증합니다.</p>
+<div class="actions"><a class="btn" href="#policy">정책 변경 체험하기 ↓</a><a class="btn" href="#retry">동시 취소 실험 보기</a></div>
+</div>
+<svg class="art" viewBox="0 0 510 348" role="img" aria-labelledby="scene">
+<title id="scene">고객의 문의가 정책 문서와 연결되고 승인된 주문에 확인 표시가 붙는 모습</title>
+<defs>
+<pattern id="dots" width="17" height="17" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" fill="#cbd8ef"/></pattern>
+<linearGradient id="blue" x2="1" y2="1"><stop stop-color="#558fff"/><stop offset="1" stop-color="#1644ce"/></linearGradient>
+<linearGradient id="teal" x2="0" y2="1"><stop stop-color="#40dfba"/><stop offset="1" stop-color="#039880"/></linearGradient>
+<filter id="shadow" x="-50%" y="-50%" width="220%" height="230%"><feDropShadow dx="0" dy="12" stdDeviation="10" flood-color="#2a4e9f" flood-opacity=".17"/></filter>
+</defs>
+<rect width="510" height="348" rx="36" fill="url(#dots)"/>
+<g stroke="#79a1f5" stroke-width="2" stroke-dasharray="5 6" fill="none"><path d="M68 120v112q0 14 14 14h150M349 68h82q12 0 12 12v158"/></g>
+<g fill="white" stroke="#88a9ec" stroke-width="3"><circle cx="68" cy="204" r="6"/><circle cx="443" cy="139" r="6"/></g>
+<g filter="url(#shadow)" transform="translate(168 33) rotate(7 105 132)">
+<rect x="-14" y="20" width="209" height="252" rx="20" fill="#9abaff"/><rect x="-7" y="10" width="209" height="252" rx="20" fill="#d5e3ff" stroke="#9ebdff"/>
+<rect width="209" height="252" rx="20" fill="white" stroke="#c3d5f9" stroke-width="1.5"/>
+<rect x="22" y="24" width="42" height="42" rx="12" fill="#e9f0ff"/>
+<path d="m32 39 11-6 11 6v12l-11 6-11-6zM32 39l11 6 11-6M43 45v12" fill="none" stroke="#2256df" stroke-width="2.2" stroke-linejoin="round"/>
+<text x="77" y="42" font-family="Arial" font-size="13" font-weight="bold" letter-spacing="1" fill="#244269">POLICY</text>
+<rect x="77" y="51" width="82" height="6" rx="3" fill="#c4d3eb"/>
+<path d="M23 84h163" stroke="#d4e0f3"/>
+<g stroke="#c5d6ed" stroke-linecap="round" stroke-width="7"><path d="M55 108h122m-122 14h74M55 156h122m-122 14h90M55 204h106m-106 14h66"/></g>
+<g fill="none" stroke="#2256df" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="m25 112 5 5 10-12m-15 55 5 5 10-12m-15 55 5 5 10-12"/></g>
+</g>
+<g filter="url(#shadow)" transform="translate(29 66) rotate(-7 75 50)"><path d="M0 25Q0 0 25 0h103q25 0 25 25v52q0 24-25 24H65l-34 24 4-24H25Q0 101 0 77Z" fill="url(#blue)"/>
+<g fill="white"><circle cx="44" cy="51" r="7"/><circle cx="76" cy="51" r="7"/><circle cx="108" cy="51" r="7"/></g></g>
+<g filter="url(#shadow)" transform="translate(323 179)"><path d="M68 0Q100 21 132 23V70Q130 119 68 146Q6 119 4 70V23Q36 21 68 0" fill="url(#teal)" stroke="white" stroke-width="5"/><path d="m39 70 20 20 39-43" fill="none" stroke="white" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></g>
+<path d="m114 265 4 13 13 4-13 4-4 13-4-13-13-4 13-4zM399 8l4 12 12 4-12 4-4 12-4-12-12-4 12-4z" fill="#658ef2"/>
+</svg></div>
+<div class="metrics">
+<a href="#flow"><b>12<span>개 장</span></b>버전별 상담 정책서</a>
+<a href="#policy"><b>3 / 6건</b>기한 연장 시 판정 변경</a>
+<a href="#retry"><b>100 → 1</b>취소 요청 수와 기록 수</a>
+<a href="#verify"><b>16 / 16</b>통과한 백엔드 테스트</a>
+</div>
+<section id="flow">
+<div class="kicker">PRODUCT FLOW</div><h2>문의 한 건에 필요한 정책을 모아 봅니다</h2>
+<div class="card"><div class="flow">
+<div class="node"><i>01</i><h3>문의 접수</h3><p>주문과 고객 메시지를 연결합니다. 데모에서는 가상 문의도 생성할 수 있습니다.</p></div>
+<div class="node"><i>02</i><h3>정책 검색</h3><p>문의 의도와 주문 상태로 관련 문서를 최대 3개 고릅니다. 하자·오배송은 변심 판정에서 제외합니다.</p></div>
+<div class="node"><i>03</i><h3>답변 검토</h3><p>상담원이 발췌와 정책 버전, 조작 가이드를 읽고 고객에게 보낼 초안을 수정합니다.</p></div>
+<div class="node"><i>04</i><h3>승인과 기록</h3><p>상담원이 승인하면 서버가 주문과 정책 버전을 확인하고 모의 취소 또는 반품 접수를 기록합니다.</p></div>
+</div>
+<div class="example"><b>“상품에 하자가 있어요. 교환이나 환불도 가능한가요?”</b>
+<span class="chip">01 &nbsp; 하자·계약 불일치</span> <span class="chip">02 &nbsp; 교환·재배송</span> <span class="chip">03 &nbsp; 환급 절차</span>
+<p class="note">테스트 주문 ORD-1027은 배송 후 10일이 지났습니다. 하자 문의에는 7일 변심 기한을 적용하지 않고 ‘별도 정책 확인’으로 안내합니다.</p></div>
+<details><summary>로컬 AI가 정책 원문을 발췌하는 과정</summary>
+<p>게시된 Markdown 문서와 개정본에서 소제목을 보존해 문장을 분리합니다. 로컬 Ollama에 문장 후보를 전달하면 모델은 발췌 ID와 답변 초안, 대응 방안을 반환합니다. 서버는 후보 목록에 있는 ID만 허용하고 중복을 제거한 뒤 원문을 표시합니다.</p>
+<p>모델이 꺼져 있으면 키워드로 주제를 분류하고 두 글자 단위로 겹치는 표현을 비교합니다. 문서별 표시량은 기한 안내를 포함해 최대 두 개입니다. ID 검사는 원문 존재 여부를 확인하며, 문맥 적합성은 상담원이 검토합니다.</p>
+<p><b>다음 실험</b> &nbsp; 같은 문의 집합에서 현재 검색과 로컬 임베딩을 결합한 검색의 상위 3개 문서 적중률을 비교할 계획입니다.</p></details>
+</div></section>
+<section class="case" id="policy">
+<div><div class="kicker">CASE 01 &nbsp; / &nbsp; PRODUCT</div><h2>반품 기한을 바꾸면<br>어떤 답변이 달라질까?</h2>
+<p>상담원이 초안을 작성하는 동안 반품 기한이 바뀌면, 이미 고객에게 설명한 내용과 승인 결과가 달라질 수 있습니다.</p>
+<dl><dt>설계와 구현</dt><dd>반품 기한을 숫자 필드로 분리했습니다. 같은 배송일과 판단일을 고정해 기존 규칙과 제안 규칙을 각각 실행하고, 게시 전에 판정이 달라지는 문의를 표시합니다.</dd>
+<dt>실패 대응</dt><dd>정책 저장에 실패하면 이전 버전을 유지합니다. 게시 후 이전 버전으로 새 반품을 승인하려 하면 충돌로 처리합니다. 수정 중인 답변은 새 초안과 비교한 뒤 교체할 수 있습니다.</dd></dl>
+<div class="links"><a href="backend/src/main/java/com/toss/toy_project/application/service/PolicyService.java">정책 서비스 ↗</a><a href="backend/src/test/java/com/toss/toy_project/PolicyServiceTests.java">저장 실패 테스트 ↗</a></div></div>
+<figure class="card">
+<div class="row"><h3>정책 변경 미리보기</h3><div class="switch" role="group" aria-label="비교할 반품 기한">
+<button data-days="7" aria-pressed="false">7일 유지</button><button data-days="14" aria-pressed="true">14일로 변경</button></div></div>
+<div aria-live="polite" class="result" id="result"></div>
+<table class="matrix"><thead><tr><th>배송 후 경과</th><th>현재 7일</th><th id="proposed">제안 14일</th></tr></thead><tbody id="cases"></tbody></table>
+<p class="answer" id="answer"></p>
+<figcaption>모의 사례 5건과 테스트에서 접수한 문의 1건을 재현합니다. 화면의 선택은 서버에 게시되지 않습니다.</figcaption>
+</figure></section>
+<section class="case" id="retry">
+<div><div class="kicker">CASE 02 &nbsp; / &nbsp; RELIABILITY</div><h2>취소 요청이 반복돼도<br>처리 이력은 한 번만</h2>
+<p>취소 응답을 받지 못한 상담원이 다시 요청하면 같은 결제에 대한 처리가 겹칠 수 있습니다. 화면에서 버튼을 잠가도 다른 요청 경로는 남습니다.</p>
+<dl><dt>설계와 구현</dt><dd>주문 행을 <code>SELECT … FOR UPDATE</code>로 잠근 뒤 상태를 확인합니다. 이미 취소됐다면 기존 결과를 반환합니다. 최초 요청은 결제·주문·이력을 한 트랜잭션에서 변경하며, DB도 주문과 작업 조합의 중복 기록을 막습니다.</dd>
+<dt>실패 대응과 범위</dt><dd>출고가 먼저 완료되면 이전 주문 버전으로 취소할 수 없습니다. 현재 범위는 모의 전액 취소입니다. 실제 결제사 타임아웃이나 다중 서버 환경은 이 실험에 포함하지 않았습니다.</dd></dl>
+<div class="links"><a href="backend/src/main/java/com/toss/toy_project/adapter/out/jdbc/JdbcOrderRepository.java">트랜잭션 코드 ↗</a><a href="backend/src/main/resources/db/migration/V1__order_schema.sql">DB 제약 ↗</a></div></div>
+<figure class="card retry">
+<small>CONCURRENCY TEST &nbsp; / &nbsp; ORD-1024</small><h3 style="margin-top:10px">동일 주문에 취소 작업 100개</h3>
+<div class="counts" role="img" aria-label="서비스 두 인스턴스에 작업을 50개씩 배분하여 같은 주문을 취소한 결과, 주문 버전은 한 번 증가하고 이력은 한 건 생성됨">
+<div class="dots"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="arrow">→</span><div class="commit">주문 행 잠금<b>+1</b>주문 버전</div><span class="arrow">→</span><div class="commit">취소 이력<b>1</b>건</div></div>
+<div class="row"><span>취소 완료 상태 반환</span><strong>100 / 100건</strong></div>
+<div class="row"><span>최종 결제 상태</span><strong>CANCELLED</strong></div>
+<div class="row"><span>추가로 생성된 중복 이력</span><strong>0건</strong></div>
+<figcaption>단일 JVM · H2 한 개 · 서비스 인스턴스 2개. 두 색은 인스턴스별 작업 50개를 나타냅니다. 가상 스레드 100개를 같은 시작점에서 풀어 컨트롤러 메서드를 호출했습니다. HTTP 처리량 측정은 포함하지 않았습니다.</figcaption>
+</figure></section>
+<section id="architecture"><div class="kicker">HEXAGONAL ARCHITECTURE</div>
+<h2>주문 규칙과 외부 연동을 분리한 구조</h2>
+<figure class="card"><div class="arch">
+<div><small>INBOUND</small><span>React 상담 화면</span><span>Nginx · REST API</span><span>주문 · 정책 · 문의 입력 포트</span></div>
+<i>→</i><div class="core"><small>JAVA 25 · CORE</small><b>유스케이스 서비스</b><span>반품 기한 판정 · 정책 선택<br>주문 상태 전이 · 발췌 검증</span><b>저장소 · AI 출력 포트</b></div><i>→</i>
+<div><small>OUTBOUND</small><span>JDBC · PostgreSQL</span><span>Markdown · JSON</span><span>Ollama · 선택 실행</span></div>
+</div><figcaption>요청 처리 흐름입니다. 외부 어댑터가 코어의 출력 포트를 구현합니다. Gradle은 도메인을 java.base만으로, 애플리케이션을 java.base와 도메인만으로 컴파일해 의존성을 검사합니다.</figcaption>
+<details><summary>배포 환경과 현재 제약</summary><p>Spring Boot와 React, PostgreSQL은 Docker Compose 또는 로컬 k3d에 배포합니다. 기본 Kubernetes 구성에서는 키워드 검색이 동작합니다. Compose의 AI 프로필은 백엔드와 네트워크를 공유하는 로컬 Ollama를 사용합니다.</p>
+<p>주문은 DB에, 게시한 정책은 JSON 파일에 저장합니다. 접수된 문의는 서버 재시작 시 사라집니다. 정책 게시와 승인 사이의 동기화도 단일 프로세스 범위입니다.</p></details>
+</figure></section>
+<section id="verify"><div class="kicker">VERIFICATION &nbsp; / &nbsp; 2026.12.12</div><h2>검증 결과와 재현 방법</h2>
+<div class="card"><div class="row"><h3>백엔드 테스트 16개 통과</h3><a href="backend/src/test/java/com/toss/toy_project/DeskControllerTests.java">대표 사례 테스트 코드 ↗</a></div>
+<p class="note">상담·주문·정책 통합 테스트 14개, 정책 저장 실패 1개, HTTP 계약 1개를 실행했습니다. AI 관련 테스트에는 모의 응답을 사용했습니다.</p>
+<details open><summary>프로젝트 루트에서 재현하기</summary>
+<p>Java 25와 PowerShell 환경에서 다음 명령을 실행합니다.</p>
+<code>backend\gradlew.bat -p backend check --rerun-tasks</code>
+<p class="note">정책 비교는 <code>impactReplaysBoundariesWithoutPublishingAndApprovalUsesThePublishedRule</code>, 동시 취소는 <code>concurrentCancellationRetriesRecordOneEventAcrossTwoServiceInstances</code>에서 검증합니다.</p></details></div>
+</section>
+<section class="resume"><div class="kicker">PROJECT SUMMARY</div><h2>구현과 검증 요약</h2>
+<p>반품 정책 게시 전 동일한 주문 조건으로 신구 규칙을 비교하는 기능을 구현했습니다. 기한을 7일에서 14일로 연장하는 테스트에서 6건 중 3건의 판정이 달라졌고, 이전 버전으로 제출된 신규 승인은 차단됐습니다.</p>
+<p>주문 행 잠금과 DB 유니크 제약을 적용해 중복 취소를 방지했습니다. 단일 JVM과 H2 환경에서 같은 주문의 취소 작업 100개를 동시에 시작해 모든 호출이 완료 상태를 반환하고 이력은 1건만 저장되는 것을 확인했습니다.</p></section>
+</main>
+<footer class="row"><a href="README.md">실행 가이드 ↗</a><a href="http://127.0.0.1:18080/">Kubernetes 데모 ↗</a><a href="http://127.0.0.1:8080/">Compose 데모 ↗</a><a href="#top">맨 위로 ↑</a></footer>
+</div>
+<script>
+const samples = [[5,'5일'],[7,'7일'],[8,'8일'],[10,'10일'],[null,'완료일 누락'],[10,'10일 · 접수 문의']];
+const buttons = document.querySelectorAll('[data-days]');
+function decision(elapsed, days) {
+  if (elapsed === null) return '확인 필요';
+  return elapsed <= days ? '접수 가능' : '기간 초과';
+}
+function compare(days) {
+  let changes = 0;
+  buttons.forEach(b => b.setAttribute('aria-pressed', Number(b.dataset.days) === days));
+  document.getElementById('proposed').textContent = '제안 ' + days + '일';
+  const body = document.getElementById('cases');
+  body.replaceChildren();
+  for (const [elapsed, label] of samples) {
+    const before = decision(elapsed, 7), after = decision(elapsed, days);
+    const row = body.insertRow();
+    if (before !== after) { row.className = 'change'; changes++; }
+    for (const value of [label, before, after]) row.insertCell().textContent = value;
+  }
+  document.getElementById('result').innerHTML = '<strong>' + changes + ' / 6건</strong>의 판정이 달라집니다.';
+  document.getElementById('answer').innerHTML = '<b>배송 후 10일째 · 변심 반품</b>' + (days === 14 ?
+    '배송 완료 후 14일 이내로, 변심 반품을 접수할 수 있습니다.' :
+    '배송 완료 후 7일이 지나 변심 반품 접수 기간이 종료되었습니다. 다른 반품 사유가 있다면 확인해 드리겠습니다.');
+}
+buttons.forEach(b => b.addEventListener('click', () => compare(Number(b.dataset.days))));
+compare(14);
+</script>
 </body>
 </html>

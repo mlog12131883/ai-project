@@ -17,6 +17,10 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.AfterEach;
@@ -254,6 +258,32 @@ class DeskControllerTests {
         assertEquals(List.of(14, 7), editions.stream().map(Guide::returnDays).toList());
         assertEquals("변심 반품 정책", editions.getFirst().policy());
         assertEquals("반품 접수 완료", restarted.orderDetail("ORD-1027").order().status());
+    }
+
+    @Test
+    void concurrentCancellationRetriesRecordOneEventAcrossTwoServiceInstances() throws Exception {
+        var model = new OllamaAdapter("", "http://127.0.0.1:11434");
+        var secondStore = new JdbcOrderRepository(JdbcClient.create(database), new JdbcTransactionManager(database));
+        var desks = List.of(controller(model, orderStore, temporary.resolve("first.json").toString()),
+            controller(model, secondStore, temporary.resolve("second.json").toString()));
+        var start = new CyclicBarrier(100);
+        var results = new ArrayList<Future<Order>>();
+        try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            for (int i = 0; i < start.getParties(); i++) {
+                var desk = desks.get(i % desks.size());
+                results.add(executor.submit(() -> {
+                    start.await(15, TimeUnit.SECONDS);
+                    return desk.perform("ORD-1024", "cancel", new Approval(0, 1));
+                }));
+            }
+            for (var result : results) {
+                var order = result.get(30, TimeUnit.SECONDS);
+                assertEquals("결제 취소 완료", order.status());
+                assertEquals(1, order.version());
+            }
+        }
+        assertEquals("CANCELLED", orderStore.detail("ORD-1024").payment().status());
+        assertEquals(1, orderStore.events().stream().filter(e -> e.orderId().equals("ORD-1024")).count());
     }
 
     @Test
