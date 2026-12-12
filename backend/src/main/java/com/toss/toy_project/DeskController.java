@@ -28,7 +28,8 @@ class DeskController {
     record Ticket(String id, Inquiry inquiry, Recommendation review) {}
     record Recommendation(String message, Guide guide, String draft, String plan, String source, String model,
                           ReturnPolicy.Decision decision, List<PolicyExcerpts.Passage> excerpts,
-                          String excerptSource) {}
+                          String excerptSource, List<Evidence> evidence) {}
+    record Evidence(Guide guide, List<PolicyExcerpts.Passage> excerpts, String source) {}
     record ModelAdvice(String draft, String plan, List<String> excerptIds) {}
     record PolicyEdit(String policy, int version, Integer returnDays) {}
     record PolicyVersion(String id, String policy, int version, Integer returnDays) {}
@@ -226,36 +227,40 @@ class DeskController {
             일반 변심 반품은 return, 하자·불량·오배송·계약 불일치는 defect,
             교환은 exchange, 회수·검수는 collection, 환불 진행은 refund,
             쿠폰·포인트·사은품·배송비는 benefit, 신선식품·주문 제작·디지털은 special,
-            나머지는 unknown으로 분류하세요. 해당 단어 하나만 출력하세요.
+            직접 관련된 분류를 중요도 순으로 최대 세 개까지 쉼표로 구분해 출력하세요.
+            예: defect,exchange,refund. 해당 사항이 없으면 unknown만 출력하세요.
             """, text);
-        boolean classified = intent != null && ("unknown".equals(intent.toLowerCase(Locale.ROOT))
-            || catalog.stream().map(Guide::id).toList().contains(intent.toLowerCase(Locale.ROOT)));
-        if (classified) {
-            intent = intent.toLowerCase(Locale.ROOT);
-        } else {
-            intent = classifyByKeyword(text);
+        var snapshot = guides().stream().collect(java.util.stream.Collectors.toMap(Guide::id, g -> g));
+        var predicted = intent == null ? List.<String>of() : java.util.Arrays.stream(
+                intent.toLowerCase(Locale.ROOT).split("[,，\\s]+"))
+            .filter(snapshot::containsKey).distinct().limit(3).toList();
+        boolean classified = !predicted.isEmpty();
+        var topics = new java.util.LinkedHashSet<String>();
+        var keywords = keywordTopics(text);
+        // Explicit exceptions take priority even if the model suggests a standard return.
+        var exceptions = List.of("special", "incident", "defect");
+        keywords.stream().filter(exceptions::contains).forEach(topics::add);
+        predicted.stream().filter(exceptions::contains).forEach(topics::add);
+        if (keywords.contains("payment") && containsAny(text, "부분", "일부", "하나만", "중복", "이중", "실패")) {
+            topics.add("payment");
         }
-        // Known exceptional goods and defects must not fall through to the general return deadline.
-        String keywordIntent = classifyByKeyword(text);
-        if (List.of("defect", "incident", "special", "payment").contains(keywordIntent)) {
-            intent = keywordIntent;
-        }
-        Guide guide;
-        synchronized (this) {
-            guide = switch (intent) {
-                case "refund" -> active.get("refund");
-                case "return", "cancel" -> switch (order.status()) {
-                    case "결제 완료" -> active.get("cancel");
-                    case "배송 중", "배송 완료" -> active.get("return");
-                    default -> active.get("refund");
-                };
-                default -> active.get(intent);
+        topics.addAll(predicted);
+        topics.addAll(keywords);
+        boolean exceptional = topics.stream().anyMatch(exceptions::contains);
+        var documents = topics.stream().map(topic -> switch (topic) {
+            case "return", "cancel" -> switch (order.status()) {
+                case "결제 완료" -> "cancel";
+                case "배송 중", "배송 완료" -> "return";
+                default -> "refund";
             };
-        }
+            default -> topic;
+        }).filter(id -> !exceptional || !List.of("return", "cancel").contains(id))
+            .distinct().limit(3).map(snapshot::get).toList();
+        Guide guide = documents.isEmpty() ? null : documents.getFirst();
         String source = classified ? "모델 분류" : "키워드 검색";
         if (guide == null) {
             return new Recommendation("일치하는 상담 문서를 찾지 못했습니다.", null, "", null, source,
-                classified ? model.name() : null, null, List.of(), null);
+                classified ? model.name() : null, null, List.of(), null, List.of());
         }
         ReturnPolicy.Decision result = guide.returnDays() == null ? null : decision(order, assessedOn, guide.returnDays());
         if (List.of("defect", "incident", "special").contains(guide.id())) {
@@ -263,23 +268,35 @@ class DeskController {
                 "상품 유형·사유·요청일과 확인 자료를 검토해 주세요. 일반 변심 기한을 적용하지 않습니다.",
                 guide.reply());
         }
-        List<PolicyExcerpts.Passage> candidates = PolicyExcerpts.passages(guide.policy());
-        ModelAdvice output = classified ? advise(text, order, guide, result, candidates) : null;
-        List<PolicyExcerpts.Passage> excerpts = PolicyExcerpts.selected(candidates, output == null ? null : output.excerptIds());
-        String excerptSource = excerpts.isEmpty() ? null : "AI 선택";
-        if (excerpts.isEmpty()) {
-            excerpts = PolicyExcerpts.matching(candidates, text);
-            excerptSource = excerpts.isEmpty() ? null : "기본 검색";
-        }
-        if (guide.returnDays() != null && result != null && result.outcome() != ReturnPolicy.Outcome.NOT_DELIVERED) {
-            var deadline = new PolicyExcerpts.Passage("return-days", "반품 접수 기한",
-                "배송 완료일부터 " + guide.returnDays() + "일 이내 · 마지막 날 포함");
-            excerpts = java.util.stream.Stream.concat(java.util.stream.Stream.of(deadline), excerpts.stream())
-                .limit(2).toList();
-            if (excerptSource == null) {
-                excerptSource = "정책 기준";
+        var candidates = new java.util.LinkedHashMap<Guide, List<PolicyExcerpts.Passage>>();
+        for (Guide document : documents) {
+            var passages = PolicyExcerpts.passages(document.policy());
+            if (document != guide) {
+                passages = passages.stream().map(p -> new PolicyExcerpts.Passage(
+                    document.id() + "-" + p.id(), p.heading(), p.text())).toList();
             }
+            candidates.put(document, passages);
         }
+        ModelAdvice output = classified ? advise(text, order, guide, result, candidates) : null;
+        List<Evidence> evidence = new ArrayList<>();
+        for (Guide document : documents) {
+            var passages = candidates.get(document);
+            var excerpts = PolicyExcerpts.selected(passages, output == null ? null : output.excerptIds());
+            String selection = "AI 선택";
+            if (excerpts.isEmpty()) {
+                excerpts = PolicyExcerpts.matching(passages, text);
+                selection = excerpts.isEmpty() ? null : "기본 검색";
+            }
+            if (document == guide && guide.returnDays() != null && result.outcome() != ReturnPolicy.Outcome.NOT_DELIVERED) {
+                var deadline = new PolicyExcerpts.Passage("return-days", "반품 접수 기한",
+                    "배송 완료일부터 " + guide.returnDays() + "일 이내 · 마지막 날 포함");
+                excerpts = java.util.stream.Stream.concat(java.util.stream.Stream.of(deadline), excerpts.stream())
+                    .limit(2).toList();
+                if (selection == null) selection = "정책 기준";
+            }
+            evidence.add(new Evidence(document, excerpts, selection));
+        }
+        var primary = evidence.getFirst();
         boolean allowAdvice = result == null || result.outcome() == ReturnPolicy.Outcome.ELIGIBLE;
         ModelAdvice advice = allowAdvice && output != null && output.draft() != null && !output.draft().isBlank()
             && output.plan() != null && !output.plan().isBlank() ? output : null;
@@ -287,24 +304,25 @@ class DeskController {
             result != null ? result.draft() : advice == null ? guide.reply() : advice.draft(),
             advice == null ? null : advice.plan(),
             advice == null ? source : result == null ? "AI 초안" : "AI 대응 방안",
-            classified ? model.name() : null, result, excerpts, excerptSource);
+            classified ? model.name() : null, result, primary.excerpts(), primary.source(), List.copyOf(evidence));
     }
 
     private ModelAdvice advise(String text, Order order, Guide guide, ReturnPolicy.Decision decision,
-                              List<PolicyExcerpts.Passage> candidates) {
+                              Map<Guide, List<PolicyExcerpts.Passage>> candidates) {
         boolean allowAdvice = decision == null || decision.outcome() == ReturnPolicy.Outcome.ELIGIBLE;
         String availableAction = "cancel".equals(guide.id()) && "결제 완료".equals(order.status())
             ? "고객이 전액 취소를 요청한 경우에만 모의 결제 취소"
             : "return".equals(guide.id()) && "배송 완료".equals(order.status())
                 ? "일반 변심 조건을 확인한 뒤 모의 반품 접수"
                 : "처리 이력과 정책 확인, 담당자 확인 요청 (상태 변경 기능 없음)";
-        String numberedPassages = candidates.stream()
-            .map(passage -> passage.id() + " " + (passage.heading() == null ? "" : "(" + passage.heading() + ") ")
-                + passage.text())
+        String numberedPassages = candidates.entrySet().stream()
+            .flatMap(entry -> entry.getValue().stream()
+            .map(passage -> "[" + entry.getKey().title() + "] " + passage.id() + " " + (passage.heading() == null ? "" : "(" + passage.heading() + ") ")
+                + passage.text()))
             .collect(java.util.stream.Collectors.joining("\n"));
         String response = model.generate("""
             커머스 상담원에게 한국어로 답변하세요. JSON 객체로 draft와 plan 문자열, excerptIds 문자열 배열을 반환하세요.
-            excerptIds에는 고객 문의와 주문 상태에 직접 관련된 후보 번호를 중요도 순서로 최대 두 개 넣으세요.
+            excerptIds에는 고객 문의와 주문 상태에 직접 관련된 후보 번호를 문서별로 중요도 순서에 따라 최대 두 개 넣으세요.
             관련 후보가 없으면 빈 배열을 반환하세요. 번호가 없는 문장은 인용하지 마세요.
             draft는 고객에게 보낼 두 문장 이내의 답변입니다.
             plan은 상담원이 지금 확인하거나 진행할 조치와 그 근거입니다. 목록 대신 짧은 문장으로 쓰세요.
@@ -329,21 +347,27 @@ class DeskController {
         }
     }
 
-    private String classifyByKeyword(String text) {
-        if (containsAny(text, "신선", "냉장", "냉동", "주문 제작", "주문제작", "맞춤", "디지털", "설치")) return "special";
-        if (containsAny(text, "미수령", "못 받", "못받", "분실", "누락", "파손")) return "incident";
-        if (containsAny(text, "하자", "불량", "오배송", "고장", "다른 상품", "계약과 다", "설명과 다")) return "defect";
-        if (containsAny(text, "부분 취소", "부분취소", "일부 취소", "하나만 취소", "중복 결제", "이중 결제", "결제 실패")) return "payment";
-        if (containsAny(text, "쿠폰", "포인트", "사은품", "배송비", "무료배송")) return "benefit";
-        if ((text.contains("환불") || text.contains("취소")) && containsAny(text, "언제", "상태", "진행", "안 들어", "안들어")) return "refund";
-        if (text.contains("교환")) return "exchange";
-        if (containsAny(text, "회수", "검수", "수거")) return "collection";
-        if (text.contains("반품")) return "return";
-        if (containsAny(text, "취소", "환불")) return "cancel";
-        if (containsAny(text, "배송", "출고", "주소", "송장", "도착")) return "delivery";
-        if (containsAny(text, "결제", "가상계좌", "입금", "승인")) return "payment";
-        if (containsAny(text, "주문", "품절", "재고", "옵션")) return "order";
-        return "unknown";
+    private List<String> keywordTopics(String text) {
+        var topics = new ArrayList<String>();
+        if (containsAny(text, "신선", "냉장", "냉동", "주문 제작", "주문제작", "맞춤", "디지털", "설치")) topics.add("special");
+        if (containsAny(text, "미수령", "못 받", "못받", "분실", "누락", "파손")) topics.add("incident");
+        if (containsAny(text, "하자", "불량", "오배송", "고장", "다른 상품", "계약과 다", "설명과 다")) topics.add("defect");
+        if (containsAny(text, "부분 취소", "부분취소", "일부 취소", "하나만 취소", "중복 결제", "이중 결제", "결제 실패")) topics.add("payment");
+        if (containsAny(text, "쿠폰", "포인트", "사은품", "배송비", "무료배송")) topics.add("benefit");
+        if ((text.contains("환불") || text.contains("취소")) && containsAny(text, "언제", "상태", "진행", "안 들어", "안들어")) topics.add("refund");
+        if (text.contains("교환")) topics.add("exchange");
+        if (containsAny(text, "회수", "검수", "수거")) topics.add("collection");
+        if (text.contains("반품") && (!topics.contains("collection") || text.contains("변심"))) topics.add("return");
+        if (text.contains("환불") && !topics.contains("refund") && !topics.isEmpty()) topics.add("refund");
+        if (text.contains("취소") && !topics.contains("payment") && !topics.contains("refund")) topics.add("cancel");
+        if (topics.isEmpty() && text.contains("환불")) topics.add("cancel");
+        if (containsAny(text, "배송 지연", "배송지", "출고", "주소", "송장", "도착")
+                || text.replace("오배송", "").replace("배송비", "").replace("무료배송", "").contains("배송")) {
+            topics.add("delivery");
+        }
+        if (containsAny(text, "가상계좌", "입금", "승인") || (topics.isEmpty() && text.contains("결제"))) topics.add("payment");
+        if (containsAny(text, "품절", "재고", "옵션") || (topics.isEmpty() && text.contains("주문"))) topics.add("order");
+        return topics;
     }
 
     private boolean containsAny(String text, String... terms) {

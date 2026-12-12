@@ -46,6 +46,42 @@ class DeskControllerTests {
     }
 
     @Test
+    void combinesPolicySourcesWithoutApplyingChangeOfMindDeadlineToDefects() throws Exception {
+        var desk = new DeskController(new InquiryModel("", "http://127.0.0.1:11434"), orderStore,
+            temporary.resolve("multiple.json").toString());
+        var inquiry = new DeskController.Inquiry("하자가 있어 반품하려는데 교환이나 환불도 가능한가요?", "ORD-1027");
+        var review = desk.receive(inquiry).review();
+        assertEquals(List.of("defect", "exchange", "refund"),
+            review.evidence().stream().map(e -> e.guide().id()).toList());
+        assertEquals(ReturnPolicy.Outcome.REVIEW, review.decision().outcome());
+        for (var item : review.evidence()) {
+            assertFalse(item.excerpts().isEmpty());
+            assertTrue(item.excerpts().stream().allMatch(e -> item.guide().policy().contains(e.text())));
+        }
+        desk.publish("exchange", new DeskController.PolicyEdit("교환 가능 여부를 확인합니다.", 1, null));
+        assertEquals(1, review.evidence().get(1).guide().version());
+        assertEquals(2, desk.recommend(inquiry).evidence().get(1).guide().version());
+        assertTrue(desk.recommend(new DeskController.Inquiry("안녕하세요", "ORD-1027")).evidence().isEmpty());
+    }
+
+    @Test
+    void validatesModelEvidenceAcrossChapters() throws Exception {
+        var model = new InquiryModel("fixture", "http://127.0.0.1:11434") {
+            @Override String generate(String instruction, String input) { return "delivery,unknown,delivery,order"; }
+            @Override String generate(String instruction, String input, boolean json) {
+                assertTrue(input.contains("order-p1"));
+                return """
+                    {"excerptIds":["p1","order-p1","order-p1","bad-id"]}
+                    """;
+            }
+        };
+        var desk = new DeskController(model, orderStore, temporary.resolve("ai.json").toString());
+        var result = desk.recommend(new DeskController.Inquiry("예약한 물건은 어떻게 되나요?", "ORD-1024"));
+        assertEquals(List.of("p1", "order-p1"), result.evidence().stream()
+            .flatMap(e -> e.excerpts().stream()).map(PolicyExcerpts.Passage::id).toList());
+    }
+
+    @Test
     void policyRevisionSurvivesReloadAndRejectsOldApproval() throws Exception {
         var model = new InquiryModel("", "http://127.0.0.1:11434");
         var path = temporary.resolve("policies.json").toString();

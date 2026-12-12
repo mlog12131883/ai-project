@@ -179,9 +179,14 @@ function Desk() {
   const selection = details?.id === orderId && details.version === orderVersion ? details : null;
   const detail = selection?.value;
   const manualGuide = data.guides.find(item => item.id === guideId);
-  const guide = result?.guide?.id === guideId ? result.guide : manualGuide;
-  const latestReviewGuide = data.guides.find(item => item.id === result?.guide?.id);
-  const stale = latestReviewGuide?.version > result?.guide?.version;
+  const evidence = result?.evidence || [];
+  const selected = evidence.find(item => item.guide.id === guideId);
+  const guide = selected?.guide || manualGuide;
+  function isStale(review) {
+    return review?.evidence?.some(({ guide }) =>
+      data.guides.find(item => item.id === guide.id)?.version > guide.version);
+  }
+  const stale = isStale(result);
 
   function refreshReview() {
     return run(async () => {
@@ -264,31 +269,35 @@ function Desk() {
                 placeholder="고객 문의를 분석하면 답변 초안이 표시됩니다." /></label>
               <div className="actions"><button disabled={stale || !draft} onClick={() => run(async () => {
                 await navigator.clipboard.writeText(draft); setNotice('답변을 복사했습니다.');
-              })}>답변 복사</button><button className="secondary" onClick={() => setMenu('grounds')}>근거 확인</button>
+              })}>답변 복사</button><button className="secondary" onClick={() => setMenu('grounds')}>근거 확인 ({evidence.length})</button>
                 <button className="secondary" onClick={() => setMenu('order')}>주문 처리</button></div>
             </>}
             {answerTab === 'plan' && <PagedText text={result?.plan || '추천 대응 방안이 없습니다. 근거·가이드에서 정책과 조작 방법을 확인하세요.'} />}
             {answerTab === 'message' && <PagedText text={text || '접수한 고객 메시지가 없습니다.'} />}
             {answerTab === 'latest' && comparisonDraft && <>
               <PagedText text={`현재 초안\n${draft}\n\n새 초안 · v${comparisonDraft.guide?.version || '-'}\n${comparisonDraft.draft || '새 초안을 찾지 못했습니다.'}`} />
-              <button disabled={!comparisonDraft.draft || comparisonDraft.guide?.version !== latestReviewGuide?.version} onClick={() => {
+              <button disabled={!comparisonDraft.draft || isStale(comparisonDraft)} onClick={() => {
                 setDraft(comparisonDraft.draft); setResult(comparisonDraft); setGuideId(comparisonDraft.guide?.id || '');
                 setComparisonDraft(null); setAnswerTab('draft');
               }}>새 초안 적용</button>
             </>}
           </section>
           <section className="panel" hidden={menu !== 'grounds'}>
-            <h2>근거 정책과 조작 가이드</h2>
+            <h2>추천 근거 {evidence.length}건</h2>
+            {evidence.length > 0 && <div className="tabs" aria-label="추천 정책">
+              {evidence.map(({ guide: doc }, i) => <button key={doc.id} aria-pressed={guideId === doc.id}
+                onClick={() => setGuideId(doc.id)}>{i + 1}. {doc.title} · v{doc.version}</button>)}
+            </div>}
             <label>참고 문서<select value={guideId} onChange={event => setGuideId(event.target.value)}>
               <option value="">문서 선택</option>{data.guides.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
             </select></label>
-            <PagedText text={[
-              result?.guide ? `추천 근거: ${result.guide.title} · v${result.guide.version}` : '추천 근거가 없습니다.',
-              ...(result?.excerpts || []).map(item => `${item.heading || '발췌'}\n${item.text}`),
-              guide ? `선택 문서: ${guide.title} · v${guide.version}\n프로그램 조작 방법\n${guide.steps.map((step, i) => `${i + 1}. ${step}`).join('\n\n')}` : ''
+            <PagedText key={guideId} text={[
+              selected ? `${selected === evidence[0] ? '주요 근거' : '추가 근거'} · ${selected.source || '직접 일치하는 문장 없음'}` : '참고할 정책을 선택해 조작 방법을 확인하세요.',
+              ...(selected?.excerpts || []).map(item => `${item.heading || '발췌'}\n${item.text}`),
+              guide ? `${guide.title} · v${guide.version}\n프로그램 조작 방법\n${guide.steps.map((step, i) => `${i + 1}. ${step}`).join('\n\n')}` : ''
             ].join('\n\n')} />
             <div className="actions"><button disabled={!guide} onClick={() => setBookChapter(guide)}>선택 정책서 읽기</button>
-              <button className="secondary" disabled={!result?.guide} onClick={() => setBookChapter(result.guide)}>추천 근거 원문</button></div>
+              <button className="secondary" onClick={() => setMenu('answer')}>답변 작성으로</button></div>
           </section>
           <section className="panel" hidden={menu !== 'order'}>
             <div className="document"><h2>주문 처리</h2><span className="status">{order?.status || '주문 미선택'}</span></div>

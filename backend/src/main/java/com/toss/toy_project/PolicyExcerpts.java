@@ -49,7 +49,7 @@ final class PolicyExcerpts {
             .map(passage -> new Match(passage, pairs(passage.text()).stream().filter(terms::contains).count()))
             .filter(match -> match.score() > 0)
             .sorted(Comparator.comparingLong(Match::score).reversed())
-            .limit(1).map(Match::passage).toList();
+            .limit(2).map(Match::passage).toList();
     }
 
     private static Set<String> pairs(String text) {
