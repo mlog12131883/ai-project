@@ -1,4 +1,4 @@
-package com.toss.toy_project;
+package com.toss.toy_project.domain;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -7,12 +7,12 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-final class PolicyExcerpts {
-    record Passage(String id, String heading, String text) {}
+public final class PolicyExcerpts {
+    public record Passage(String id, String heading, String text) {}
 
     private PolicyExcerpts() {}
 
-    static List<Passage> passages(String policy) {
+    public static List<Passage> passages(String policy) {
         List<Passage> result = new ArrayList<>();
         String heading = null;
         for (String line : policy.lines().toList()) {
@@ -34,7 +34,7 @@ final class PolicyExcerpts {
         return List.copyOf(result);
     }
 
-    static List<Passage> selected(List<Passage> candidates, List<String> ids) {
+    public static List<Passage> selected(List<Passage> candidates, List<String> ids) {
         if (ids == null) {
             return List.of();
         }
@@ -43,7 +43,7 @@ final class PolicyExcerpts {
             .limit(2).toList();
     }
 
-    static List<Passage> matching(List<Passage> candidates, String inquiry) {
+    public static List<Passage> matching(List<Passage> candidates, String inquiry) {
         Set<String> terms = pairs(inquiry);
         return candidates.stream()
             .map(passage -> new Match(passage, pairs(passage.text()).stream().filter(terms::contains).count()))

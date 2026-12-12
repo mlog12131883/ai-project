@@ -1,10 +1,13 @@
-package com.toss.toy_project;
+package com.toss.toy_project.adapter.out.jdbc;
+
+import com.toss.toy_project.domain.*;
+import com.toss.toy_project.domain.DeskData.*;
+import com.toss.toy_project.application.port.out.OrderRepository;
+
 
 import java.time.LocalDate;
-import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.function.UnaryOperator;
-import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -12,18 +15,9 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
-import org.springframework.web.server.ResponseStatusException;
 
 @Repository
-class OrderStore {
-    record Order(String id, String customer, String status, long version, LocalDate deliveredOn) {}
-    record Product(String id, String name, long priceWon) {}
-    record Item(int lineNumber, String productId, String productName, long unitPriceWon, int quantity) {}
-    record Payment(String id, long amountWon, String status, OffsetDateTime paidAt, OffsetDateTime cancelledAt) {}
-    record ReturnRequest(int policyVersion, OffsetDateTime requestedAt) {}
-    record Detail(Order order, List<Item> items, Payment payment, ReturnRequest returnRequest) {}
-    record Event(String orderId, String description, OffsetDateTime time) {}
-
+public class JdbcOrderRepository implements OrderRepository {
     private static final String ORDER_QUERY = """
         SELECT o.id, c.name, o.status, o.version, o.delivered_on
         FROM orders o JOIN customers c ON c.id = o.customer_id
@@ -35,26 +29,26 @@ class OrderStore {
     private final JdbcClient jdbc;
     private final TransactionTemplate transactions;
 
-    OrderStore(JdbcClient jdbc, PlatformTransactionManager transactionManager) {
+    public JdbcOrderRepository(JdbcClient jdbc, PlatformTransactionManager transactionManager) {
         this.jdbc = jdbc;
         transactions = new TransactionTemplate(transactionManager);
     }
 
-    List<Order> orders() {
+    public List<Order> orders() {
         return jdbc.sql(ORDER_QUERY + " ORDER BY o.id").query(ORDER).list();
     }
 
-    Order find(String id) {
+    public Order find(String id) {
         return find(id, false);
     }
 
     private Order find(String id, boolean lock) {
         String where = lock ? " WHERE o.id = ? FOR UPDATE" : " WHERE o.id = ?";
         return jdbc.sql(ORDER_QUERY + where).param(id).query(ORDER).optional()
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "주문을 찾을 수 없습니다."));
+            .orElseThrow(() -> new DeskException(DeskException.Kind.NOT_FOUND, "주문을 찾을 수 없습니다."));
     }
 
-    List<Product> products() {
+    public List<Product> products() {
         return jdbc.sql("SELECT id, name, price_won FROM products ORDER BY id").query(Product.class).list();
     }
 
@@ -74,13 +68,13 @@ class OrderStore {
         return new Detail(order, items, payment, request);
     }
 
-    List<Event> events() {
+    public List<Event> events() {
         return jdbc.sql("""
             SELECT order_id, description, occurred_at AS time FROM order_events ORDER BY id DESC
             """).query(Event.class).list();
     }
 
-    Order apply(String id, String action, int policyVersion, UnaryOperator<Order> transition) {
+    public Order apply(String id, String action, int policyVersion, UnaryOperator<Order> transition) {
         return transactions.execute(transaction -> {
             Order before = find(id, true);
             Order after = transition.apply(before);
@@ -93,7 +87,7 @@ class OrderStore {
                     WHERE order_id = ? AND status = 'PAID'
                     """).param(id).update();
                 if (updated != 1) {
-                    throw new ResponseStatusException(HttpStatus.CONFLICT, "취소할 결제 건을 확인해 주세요.");
+                    throw new DeskException(DeskException.Kind.CONFLICT, "취소할 결제 건을 확인해 주세요.");
                 }
             }
             if ("return".equals(action)) {

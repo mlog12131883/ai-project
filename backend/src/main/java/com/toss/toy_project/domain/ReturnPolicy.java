@@ -1,16 +1,16 @@
-package com.toss.toy_project;
+package com.toss.toy_project.domain;
 
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 
-final class ReturnPolicy {
-    static final int DEFAULT_DAYS = 7;
+public final class ReturnPolicy {
+    public static final int DEFAULT_DAYS = 7;
 
-    enum Outcome { ELIGIBLE, EXPIRED, REVIEW, NOT_DELIVERED }
+    public enum Outcome { ELIGIBLE, EXPIRED, REVIEW, NOT_DELIVERED }
 
-    record Decision(Outcome outcome, String label, String reason, String draft) {}
+    public record Decision(Outcome outcome, String label, String reason, String draft) {}
 
-    static Decision evaluate(String status, LocalDate deliveredOn, LocalDate assessedOn, int days) {
+    public static Decision evaluate(String status, LocalDate deliveredOn, LocalDate assessedOn, int days) {
         if (!"배송 완료".equals(status)) {
             return new Decision(Outcome.NOT_DELIVERED, "배송 상태 확인",
                 "배송 완료 상태에서 변심 반품을 접수할 수 있습니다.", "배송 상태를 확인한 뒤 반품 절차를 안내해 드리겠습니다.");

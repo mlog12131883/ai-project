@@ -37,3 +37,18 @@ tasks.processResources {
 		into("static")
 	}
 }
+
+// Compile each inner layer with only its allowed dependencies.
+val domainBoundary = tasks.register<JavaCompile>("domainBoundary") {
+    options.compilerArgs.addAll(listOf("--limit-modules", "java.base"))
+    source("src/main/java/com/toss/toy_project/domain")
+    classpath = files()
+    destinationDirectory.set(layout.buildDirectory.dir("boundaries/domain"))
+}
+val applicationBoundary = tasks.register<JavaCompile>("applicationBoundary") {
+    options.compilerArgs.addAll(listOf("--limit-modules", "java.base"))
+    source("src/main/java/com/toss/toy_project/application")
+    classpath = files(domainBoundary.flatMap { it.destinationDirectory })
+    destinationDirectory.set(layout.buildDirectory.dir("boundaries/application"))
+}
+tasks.check { dependsOn(applicationBoundary) }

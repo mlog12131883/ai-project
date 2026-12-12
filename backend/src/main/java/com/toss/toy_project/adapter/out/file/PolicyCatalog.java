@@ -1,4 +1,8 @@
-package com.toss.toy_project;
+package com.toss.toy_project.adapter.out.file;
+
+import com.toss.toy_project.domain.*;
+import com.toss.toy_project.domain.DeskData.*;
+
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -8,7 +12,7 @@ import org.springframework.core.io.ClassPathResource;
 final class PolicyCatalog {
     private PolicyCatalog() {}
 
-    static List<DeskController.Guide> load() throws IOException {
+    static List<Guide> load() throws IOException {
         return List.of(
             guide("order", "주문 접수·변경·품절", "주문 상품과 약정한 공급 일정을 확인해 안내해 드리겠습니다."),
             guide("payment", "결제 수단·중복 결제·부분 취소", "결제 승인 내역과 주문 연결 상태를 확인해 드리겠습니다."),
@@ -25,7 +29,7 @@ final class PolicyCatalog {
         );
     }
 
-    private static DeskController.Guide guide(String id, String title, String reply) throws IOException {
+    private static Guide guide(String id, String title, String reply) throws IOException {
         String policy = new ClassPathResource("policies/" + id + ".md")
             .getContentAsString(StandardCharsets.UTF_8);
         List<String> steps = switch (id) {
@@ -42,7 +46,7 @@ final class PolicyCatalog {
                 "답변 초안을 검토·수정한 뒤 복사하세요. 외부 고객에게 자동 발송되지는 않습니다.",
                 "이 장의 교환·주소 수정·회수·부분 환불 등은 현재 화면에서 실행할 수 없으므로 담당자 확인이 필요합니다.");
         };
-        return new DeskController.Guide(id, title, policy, steps, reply, 1,
+        return new Guide(id, title, policy, steps, reply, 1,
             "return".equals(id) ? ReturnPolicy.DEFAULT_DAYS : null);
     }
 }
